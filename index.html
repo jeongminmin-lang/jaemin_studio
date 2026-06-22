@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JAEMIN STUDIO | TVCF Visual & Copy Archive</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital@1&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap');
+        
+        body { 
+            font-family: 'Pretendard', sans-serif; 
+            background-color: #050505; 
+            color: #f8f9fa; 
+            overflow-x: hidden;
+        }
+        
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0a0a0a; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+        
+        .drag-over { background-color: rgba(6, 182, 212, 0.05) !important; border-color: #06b6d4 !important; }
+        
+        .loader {
+            border: 3px solid #333; border-top: 3px solid #06b6d4;
+            border-radius: 50%; width: 24px; height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        #cat-wrapper { position: absolute; pointer-events: none; z-index: 50; transition: left 0.1s ease-out, top 0.1s ease-out; }
+        #cat-scaler { transform: translate(-50%, -50%) scale(0); opacity: 0; transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s ease; }
+        .is-active #cat-scaler { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+
+        .file-particle {
+            position: absolute; font-size: 28px; opacity: 0; left: 50%; top: 50%; pointer-events: none;
+            filter: drop-shadow(0 0 10px rgba(6,182,212,0.9)); z-index: 60;
+        }
+        @keyframes suck-file {
+            0% { transform: translate(calc(-50% + var(--startX)), calc(-50% + var(--startY))) scale(1.5) rotate(var(--startRot)); opacity: 0; }
+            20% { opacity: 1; }
+            100% { transform: translate(-50%, -10px) scale(0) rotate(var(--endRot)); opacity: 0; }
+        }
+
+        .render-optimize { content-visibility: auto; contain-intrinsic-size: 1px 400px; }
+
+        /* --- Brand Kit 에디토리얼 CSS --- */
+        .editorial-wrapper {
+            transform-origin: top center; transform: scale(0.85); display: flex; flex-direction: column; align-items: center; gap: 40px; transition: transform 0.3s ease;
+        }
+        .editorial-page {
+            width: 1122px; height: 793px; padding: 54px 96px; box-sizing: border-box; flex-shrink: 0;
+            background-color: white; color: #111; position: relative; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            text-align: left; word-break: keep-all;
+        }
+        .editorial-page * { letter-spacing: normal !important; }
+        .page-header-line { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #111; padding-bottom: 12px; margin-bottom: 30px; }
+        .page-indicator-text { font-family: 'Montserrat', sans-serif; font-weight: 900; color: #06b6d4; font-size: 14px; letter-spacing: 2px; }
+        .brief-table { width: 100%; border-collapse: collapse; }
+        .brief-table th, .brief-table td { border: 1px solid #e5e7eb; padding: 16px 20px; text-align: left; vertical-align: top; }
+        .brief-table th { width: 20%; background-color: #fafafa; font-weight: 900; font-size: 14px; color: #333; }
+        .brief-table td { font-size: 14px; color: #4b5563; }
+        .auto-fit-text { overflow: hidden; }
+    </style>
+</head>
+<body class="antialiased selection:bg-cyan-500 selection:text-white pb-20">
+
+    <header class="bg-[#050505]/90 backdrop-blur-md text-white w-full sticky top-0 z-50 border-b border-gray-900">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex justify-between items-center">
+            <h1 class="text-xl font-black tracking-tighter cursor-pointer hover:text-cyan-400 transition-colors">
+                JAEMIN STUDIO<span class="text-cyan-400">.</span>
+            </h1>
+            
+            <nav class="hidden md:flex gap-8 text-[11px] font-bold tracking-[0.2em]">
+                <button id="nav-extract" class="uppercase text-cyan-400 transition-colors" onclick="switchTab('extract')">WORK</button>
+                <button id="nav-archive" class="uppercase text-gray-500 hover:text-white transition-colors" onclick="switchTab('archive')">ARCHIVE</button>
+                <button id="nav-visual" class="uppercase text-gray-500 hover:text-white transition-colors" onclick="switchTab('visual')">VISUAL</button>
+                <button id="nav-copy" class="uppercase text-gray-500 hover:text-white transition-colors" onclick="switchTab('copy')">COPY</button>
+                <button id="nav-aistudio" class="uppercase text-gray-500 hover:text-white transition-colors" onclick="switchTab('aistudio')">AI STUDIO</button>
+                <button id="nav-brandkit" class="uppercase text-gray-500 hover:text-white transition-colors" onclick="switchTab('brandkit')">BRAND KIT</button>
+                <button id="nav-assistant" class="uppercase text-gray-500 hover:text-white transition-colors" onclick="switchTab('assistant')">ASSISTANT</button>
+            </nav>
+
+            <button onclick="toggleSettings()" class="text-gray-400 hover:text-white transition-colors flex items-center gap-2 text-sm font-bold tracking-widest">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                SETTINGS
+            </button>
+        </div>
+    </header>
+
+    <div id="settings-modal" class="fixed inset-0 bg-black/80 z-[200] hidden items-center justify-center backdrop-blur-sm">
+        <div class="bg-[#111] border border-gray-800 rounded-2xl p-8 max-w-md w-full shadow-2xl relative">
+            <button onclick="toggleSettings()" class="absolute top-4 right-4 text-gray-500 hover:text-white"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            <h2 class="text-xl font-bold text-white mb-6 tracking-widest">SYSTEM SETTINGS</h2>
+            <div class="space-y-4">
+                <div class="flex justify-between items-center">
+                    <span class="text-sm font-bold text-gray-400">DATABASE</span>
+                    <span id="auth-status" class="flex items-center gap-2 text-sm text-yellow-500"><div class="w-2 h-2 bg-yellow-500 rounded-full animate-pulse"></div>연결중...</span>
+                </div>
+                <div id="db-error-msg" class="text-xs text-red-400 mt-2 hidden bg-red-500/10 p-3 rounded-lg border border-red-500/20"></div>
+                <div class="border-t border-gray-800 pt-6 mt-4">
+                    <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">GEMINI API KEY</label>
+                    <div class="flex gap-2">
+                        <input type="password" id="gemini-key-input" placeholder="AIzaSy... 또는 AQ..." class="flex-1 bg-black border border-gray-800 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-cyan-500">
+                        <button onclick="saveGeminiKey()" class="bg-cyan-600 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-cyan-500 transition">SAVE</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="w-full">
+        <!-- 탭 1: WORK -->
+        <div id="tab-extract" class="block">
+            <div class="w-full py-32 px-6 flex flex-col items-center justify-center text-center relative overflow-hidden bg-black min-h-[450px]">
+                <div class="relative z-10 max-w-4xl mx-auto px-4">
+                    <h2 id="quote-en" class="text-3xl md:text-5xl text-white mb-8 leading-snug transition-opacity duration-1000 opacity-0" style="font-family: 'Playfair Display', serif; font-style: italic;"></h2>
+                    <p id="quote-ko" class="text-gray-400 font-medium text-sm md:text-base mb-6 transition-opacity duration-1000 opacity-0 tracking-wide"></p>
+                    <p id="quote-author" class="text-cyan-600 font-bold tracking-[0.2em] uppercase text-xs transition-opacity duration-1000 opacity-0"></p>
+                </div>
+            </div>
+
+            <div class="max-w-4xl mx-auto px-6 py-12">
+                <div id="drop-zone" class="bg-[#0a0a0a] border border-gray-800 hover:border-cyan-500 rounded-3xl p-16 text-center transition-all cursor-pointer group shadow-2xl relative overflow-hidden min-h-[350px] flex flex-col items-center justify-center">
+                    <div id="drop-content" class="relative z-10 transition-all duration-300 pointer-events-none group-hover:opacity-10 group-hover:scale-95">
+                        <svg class="w-12 h-12 text-gray-600 group-hover:text-cyan-400 transition-colors mx-auto mb-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                        <h2 class="text-xl font-bold text-white mb-2 tracking-wide">광고 영상 PPTX(스토리보드/카피)를 넣어주세요</h2>
+                        <p class="text-gray-500 text-sm">여러 개의 TVCF 수집 PPTX 파일을 동시에 올릴 수 있습니다.</p>
+                    </div>
+
+                    <div id="cat-wrapper" style="left: 50%; top: 50%;">
+                        <div id="cat-scaler" class="relative flex justify-center items-center">
+                            <div id="particles-container" class="absolute inset-0"></div>
+                            <img id="cat-face" src="https://media.tenor.com/FbeNVF03LhoAAAAj/pop-cat-pop.gif" alt="Pop Cat" class="w-48 h-48 object-contain drop-shadow-[0_0_30px_rgba(6,182,212,0.8)]">
+                            <div class="hidden text-[130px] drop-shadow-[0_0_30px_rgba(6,182,212,0.8)] leading-none -mt-4">🙀</div>
+                        </div>
+                    </div>
+                    <input type="file" id="file-input" accept=".pptx" multiple class="hidden">
+                </div>
+
+                <div id="loading" class="hidden flex flex-col items-center justify-center py-20">
+                    <div class="loader mb-4 border-cyan-500 border-t-cyan-200 w-10 h-10"></div>
+                    <div class="w-64 h-2 bg-gray-800 rounded-full mb-3 overflow-hidden">
+                        <div id="extract-progress-bar-initial" class="h-full bg-cyan-500 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <p class="text-cyan-400 font-bold tracking-widest uppercase text-sm" id="loading-text">파일 추출 중... <span id="extract-percent-initial">0%</span></p>
+                </div>
+
+                <div id="results-container" class="hidden flex flex-col gap-8 mt-12">
+                    <div class="bg-gradient-to-r from-[#111] to-[#1a1a1a] border border-gray-800 rounded-2xl p-8 flex flex-col md:flex-row justify-between items-center shadow-xl gap-6">
+                        <div class="text-center md:text-left">
+                            <h3 class="text-lg font-bold text-white mb-1">광고 비주얼 & 카피 추출 완료</h3>
+                            <p class="text-sm text-gray-400">파일에서 스토리보드 영상 프레임과 카피 원문이 성공적으로 추출되었습니다.</p>
+                        </div>
+                        <div class="flex flex-col items-center gap-2 w-full md:w-auto">
+                            <button id="analyze-save-btn" class="w-full bg-white text-black px-8 py-3 rounded-full text-sm font-bold tracking-widest uppercase hover:bg-cyan-400 transition-colors shadow-[0_0_15px_rgba(255,255,255,0.2)]">
+                                심층 AI 분석 후 저장하기
+                            </button>
+                            <div id="analyze-progress-container" class="hidden w-full flex-col items-center gap-2 mt-2">
+                                <div class="w-full h-1.5 bg-gray-800 rounded-full overflow-hidden">
+                                    <div id="analyze-progress-bar" class="h-full bg-cyan-500 transition-all duration-300" style="width: 0%"></div>
+                                </div>
+                                <span class="text-[10px] text-cyan-400 font-bold tracking-widest">분석 진행률 <span id="analyze-progress-text">0%</span></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 탭 2: ARCHIVE -->
+        <div id="tab-archive" class="hidden max-w-[1400px] mx-auto px-6 py-12">
+            <div class="flex justify-between items-end mb-12">
+                <h2 class="text-3xl font-black text-white">TVCF Visual & Copy Archive.</h2>
+                <input type="text" id="archive-search" placeholder="브랜드명, 키워드 검색..." class="bg-[#111] border border-gray-700 text-white rounded-full px-5 py-2 text-sm outline-none focus:border-cyan-500 w-64">
+            </div>
+            <div id="archive-grid" class="flex flex-col gap-24 snap-y snap-mandatory"></div>
+        </div>
+
+        <!-- 탭 3: VISUAL -->
+        <div id="tab-visual" class="hidden max-w-[1400px] mx-auto px-6 py-12">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
+                <div>
+                    <h2 class="text-3xl font-black text-white mb-2">Visual Boards.</h2>
+                    <p class="text-gray-500 text-sm">AI가 분석한 비주얼 특징별로 아카이브를 탐색하고 이미지를 한눈에 확인하세요.</p>
+                </div>
+                <input type="text" id="visual-search" placeholder="브랜드 검색..." class="bg-[#111] border border-gray-700 text-white rounded-full px-5 py-2 text-sm outline-none focus:border-cyan-500 w-64">
+            </div>
+            <div id="visual-filters" class="flex flex-col gap-3 mb-12 w-full"></div>
+            <div id="visual-grid" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 gap-x-6 gap-y-10"></div>
+        </div>
+
+        <!-- 탭 4: COPY -->
+        <div id="tab-copy" class="hidden max-w-7xl mx-auto px-6 py-12">
+            <div class="flex justify-between items-end mb-12">
+                <h2 class="text-3xl font-black text-white">Manifesto Copy.</h2>
+                <input type="text" id="copy-search" placeholder="카피 내용 검색..." class="bg-[#111] border border-gray-700 text-white rounded-full px-5 py-2 text-sm outline-none focus:border-cyan-500 w-64">
+            </div>
+            <div id="copy-grid" class="grid grid-cols-1 md:grid-cols-2 gap-8"></div>
+        </div>
+
+        <!-- 탭 5: AI STUDIO (3-Column Layout) -->
+        <div id="tab-aistudio" class="hidden max-w-[1600px] mx-auto px-6 py-12">
+            <h2 class="text-3xl font-black text-white mb-12 text-center tracking-tighter">AI Creative Matcher.</h2>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- 1. FIND VISUALS -->
+                <div class="bg-[#0a0a0a] border border-gray-800 rounded-3xl p-6 md:p-8 shadow-2xl flex flex-col h-full max-h-[800px]">
+                    <h3 class="text-2xl font-black text-cyan-400 mb-2">Find Visuals</h3>
+                    <p class="text-gray-400 text-xs mb-6">작성 중인 카피나 기획안을 입력하면 분위기가 맞는 영감 무드보드를 만들어줍니다.</p>
+                    <textarea id="draft-copy-input" rows="3" placeholder="작성 중인 카피나 컨셉을 자유롭게 입력하세요..." class="w-full bg-black rounded-xl border border-gray-700 focus:border-cyan-500 text-white p-4 outline-none text-sm mb-4 resize-none flex-shrink-0"></textarea>
+                    <button id="find-visual-btn" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white py-3.5 rounded-xl font-bold uppercase tracking-widest transition-colors mb-6 shadow-lg shadow-cyan-900/20 text-sm flex-shrink-0">Generate Moodboard</button>
+                    
+                    <div id="recommend-loading" class="hidden flex-col items-center justify-center flex-1 w-full">
+                        <div class="loader mx-auto border-cyan-500 border-t-cyan-200 mb-4 w-8 h-8"></div>
+                        <div class="w-full max-w-[200px] h-1.5 bg-gray-800 rounded-full overflow-hidden mb-2">
+                            <div id="vis-progress-bar" class="h-full bg-cyan-500 transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <p class="text-cyan-500 text-[10px] font-bold tracking-widest animate-pulse">아카이브 스캔 중... <span id="vis-progress-text">0%</span></p>
+                    </div>
+                    
+                    <div id="recommend-grid" class="flex-1 overflow-y-auto pr-2 scrollbar-thin hidden">
+                        <div id="moodboard-container" class="grid grid-cols-2 gap-x-3 gap-y-4 pb-4"></div>
+                    </div>
+                </div>
+                
+                <!-- 2. COPY CO-PILOT -->
+                <div class="bg-[#0a0a0a] border border-gray-800 rounded-3xl p-6 md:p-8 shadow-2xl flex flex-col h-full max-h-[800px]">
+                    <h3 class="text-2xl font-black text-purple-400 mb-2">Copy Co-Pilot</h3>
+                    <p class="text-gray-400 text-xs mb-6">전달하고 싶은 핵심 메시지나 비주얼 느낌을 적어주세요.</p>
+                    <textarea id="draft-visual-input" rows="3" placeholder="비주얼 느낌이나 전달하고 싶은 메시지를 적어주세요..." class="w-full bg-black rounded-xl border border-gray-700 focus:border-purple-500 text-white p-4 outline-none text-sm mb-4 resize-none flex-shrink-0"></textarea>
+                    <button id="find-copy-btn" class="w-full bg-purple-600 hover:bg-purple-500 text-white py-3.5 rounded-xl font-bold uppercase tracking-widest transition-colors mb-6 shadow-lg shadow-purple-900/20 text-sm flex-shrink-0">Generate Copy Ideas</button>
+                    
+                    <div id="aicopy-recommend-loading" class="hidden flex-col items-center justify-center flex-1 w-full">
+                        <div class="loader mx-auto border-purple-500 border-t-purple-200 mb-4 w-8 h-8"></div>
+                        <div class="w-full max-w-[200px] h-1.5 bg-gray-800 rounded-full overflow-hidden mb-2">
+                            <div id="copy-progress-bar" class="h-full bg-purple-500 transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <p class="text-purple-500 text-[10px] font-bold tracking-widest animate-pulse">아이디어 창작 중... <span id="copy-progress-text">0%</span></p>
+                    </div>
+                    
+                    <div id="aicopy-recommend-grid" class="flex-1 overflow-y-auto pr-2 scrollbar-thin hidden flex-col gap-3 pb-4"></div>
+                </div>
+
+                <!-- 3. MESSAGE CLEARANCE -->
+                <div class="bg-[#0a0a0a] border border-gray-800 rounded-3xl p-6 md:p-8 shadow-2xl flex flex-col h-full max-h-[800px]">
+                    <div class="flex justify-between items-start mb-2 flex-shrink-0">
+                        <h3 class="text-2xl font-black text-emerald-400">Message Clearance</h3>
+                        <span class="bg-emerald-900/30 text-emerald-400 border border-emerald-800/50 px-2 py-1 rounded text-[9px] font-bold tracking-widest">AI SEARCH</span>
+                    </div>
+                    <p class="text-gray-400 text-xs mb-6 flex-shrink-0">작성한 카피의 중복성, 법적 리스크, 문장 호흡을 심플하게 검수합니다.</p>
+                    
+                    <!-- 검수 입력부 -->
+                    <div class="flex flex-col gap-3 mb-4 flex-shrink-0">
+                        <div class="flex gap-2">
+                            <input type="text" id="clearance-brand" placeholder="대상 브랜드 (예: 토스, 무신사)" class="w-1/2 bg-black border border-gray-700 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-emerald-500 transition-colors">
+                            <select id="clearance-industry" class="w-1/2 bg-black border border-gray-700 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-emerald-500 transition-colors appearance-none cursor-pointer">
+                                <option value="일반">일반 산업군</option>
+                                <option value="금융">금융 (Finance)</option>
+                                <option value="건기식">건강기능식품</option>
+                                <option value="의료">의료/뷰티</option>
+                            </select>
+                        </div>
+                        <textarea id="clearance-text" rows="3" placeholder="검수할 카피를 여기에 붙여넣으세요..." class="w-full bg-black rounded-xl border border-gray-700 focus:border-emerald-500 text-white p-4 outline-none text-sm resize-none"></textarea>
+                    </div>
+                    <button id="run-clearance-btn" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-3.5 rounded-xl font-bold uppercase tracking-widest transition-colors mb-6 shadow-lg shadow-emerald-900/20 text-sm flex-shrink-0">Run Inspection</button>
+                    
+                    <!-- 로딩 상태 -->
+                    <div id="clearance-loading" class="hidden flex-col items-center justify-center flex-1 w-full">
+                        <div class="loader mx-auto border-emerald-500 border-t-emerald-200 mb-4 w-8 h-8"></div>
+                        <div class="w-full max-w-[200px] h-1.5 bg-gray-800 rounded-full overflow-hidden mb-2">
+                            <div id="cl-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <p class="text-emerald-500 text-[10px] font-bold tracking-widest animate-pulse text-center">경쟁사 대조 및 리스크 분석 중... <span id="cl-progress-text">0%</span></p>
+                    </div>
+                    
+                    <!-- 검수 결과부 (심플 UI) -->
+                    <div id="clearance-results" class="flex-1 overflow-y-auto pr-2 scrollbar-thin hidden flex-col gap-4 pb-4">
+                        <!-- 1) 유사도 검사 -->
+                        <div class="bg-black border border-gray-800 rounded-xl p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="text-[10px] font-black text-gray-400 tracking-widest uppercase">1. 유사도 & 중복 검사</span>
+                                <span id="cl-res-sim-badge" class="px-2 py-0.5 rounded text-[10px] font-bold border"></span>
+                            </div>
+                            <div id="cl-res-sim-text" class="text-xs leading-relaxed"></div>
+                        </div>
+
+                        <!-- 2) 법적/심의 검사 -->
+                        <div class="bg-black border border-gray-800 rounded-xl p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="text-[10px] font-black text-gray-400 tracking-widest uppercase">2. 법적 / 심의 리스크</span>
+                                <span id="cl-res-legal-badge" class="px-2 py-0.5 rounded text-[10px] font-bold border"></span>
+                            </div>
+                            <div id="cl-res-legal-text" class="text-xs leading-relaxed"></div>
+                        </div>
+
+                        <!-- 3) 문장 호흡 검사 -->
+                        <div class="bg-black border border-gray-800 rounded-xl p-4">
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="text-[10px] font-black text-gray-400 tracking-widest uppercase">3. 브랜드 문장 호흡</span>
+                            </div>
+                            <div id="cl-res-rhythm-text" class="text-xs leading-relaxed"></div>
+                        </div>
+
+                        <!-- 4) 최종 카피 제안 (신규) -->
+                        <div class="bg-gradient-to-r from-[#111] to-black border border-emerald-900/50 rounded-xl p-4 shadow-lg">
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="text-[10px] font-black text-emerald-400 tracking-widest uppercase">✨ AI 최종 카피 제안</span>
+                            </div>
+                            <div id="cl-res-proposals" class="flex flex-col gap-3"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- 탭 6: BRAND KIT -->
+        <div id="tab-brandkit" class="hidden w-full px-6 py-12 bg-[#050505]">
+            <div class="max-w-[1400px] mx-auto mb-10">
+                <h2 class="text-3xl font-black text-pink-500 mb-2 tracking-tighter">Brand Kit Studio.</h2>
+                <p class="text-gray-400 text-sm mb-8">브랜드 이름과 핵심 방향을 입력하면, <span class="text-white font-bold">실제 Google 검색</span>을 통해 시장 데이터를 수집하고<br>PDF로 추출 가능한 4페이지 분량의 <span class="text-white font-bold">A4 가로형(Landscape) 에디토리얼 기획서</span>를 생성합니다.</p>
+                
+                <div class="bg-[#111] p-6 rounded-2xl border border-gray-800 flex flex-col md:flex-row gap-4 items-end shadow-xl">
+                    <div class="flex-1 w-full">
+                        <label class="block text-xs font-bold text-gray-500 tracking-widest uppercase mb-2">Brand Name</label>
+                        <input type="text" id="brand-name-input" placeholder="예: 지마켓, 무신사, 나이키..." class="w-full bg-black border border-gray-700 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-pink-500 transition-colors">
+                    </div>
+                    <div class="flex-[2] w-full">
+                        <label class="block text-xs font-bold text-gray-500 tracking-widest uppercase mb-2">Core Keyword / Direction</label>
+                        <input type="text" id="brand-keyword-input" placeholder="예: 2040 직장인을 위한 국민 쇼핑앱 재도약..." class="w-full bg-black border border-gray-700 rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-pink-500 transition-colors">
+                    </div>
+                    <button id="generate-brandkit-btn" onclick="generateBrandKit(event)" class="bg-pink-600 hover:bg-pink-500 text-white px-8 py-3 rounded-xl font-bold tracking-widest uppercase transition-all shadow-lg whitespace-nowrap h-[46px] min-w-[200px]">
+                        Generate 4-Page Kit
+                    </button>
+                    <button id="export-pdf-btn" onclick="exportBrandKitPDF(event)" class="bg-white hover:bg-gray-200 text-black px-6 py-3 rounded-xl font-bold tracking-widest uppercase transition-all shadow-lg whitespace-nowrap hidden h-[46px]">
+                        Export to PDF
+                    </button>
+                </div>
+            </div>
+
+            <div id="brand-kit-error" class="hidden max-w-[1400px] mx-auto mb-10 bg-red-900/20 border border-red-800/50 p-4 rounded-xl text-red-400 text-sm font-bold"></div>
+            
+            <div id="brand-kit-loading" class="hidden flex-col items-center justify-center py-20 bg-[#0a0a0a] rounded-3xl border border-gray-800 max-w-[1400px] mx-auto mb-10 shadow-2xl">
+                <div class="loader border-pink-500 border-t-pink-200 mb-6 w-12 h-12"></div>
+                <div class="w-64 h-2.5 bg-black border border-gray-800 rounded-full mb-4 overflow-hidden relative">
+                    <div id="bk-progress-bar" class="absolute top-0 left-0 h-full bg-gradient-to-r from-pink-600 to-pink-400 transition-all duration-[400ms] ease-out shadow-[0_0_10px_rgba(236,72,153,0.8)]" style="width: 0%"></div>
+                </div>
+                <p class="text-pink-400 font-bold tracking-widest uppercase text-sm text-center">
+                    Google 심층 검색 및 기획서 생성 중... <span id="bk-progress-text" class="text-white ml-2 text-lg">0%</span><br>
+                    <span class="text-[11px] text-gray-500 mt-3 inline-block font-normal tracking-wide bg-black/50 px-4 py-1.5 rounded-full">AI가 실제 시장 데이터를 깊이 있게 분석하므로 시간이 다소 소요됩니다</span>
+                </p>
+            </div>
+
+            <div id="brand-kit-output" class="hidden w-full">
+                <div class="editorial-wrapper mx-auto mt-10">
+                    
+                    <!-- [PAGE 1: CREATIVE BRIEF] -->
+                    <div id="brand-kit-page-1" class="editorial-page flex flex-col bg-white">
+                        <div class="page-header-line">
+                            <h1 class="text-5xl font-montserrat font-black text-black tracking-tighter uppercase m-0">CREATIVE BRIEF</h1>
+                            <span class="page-indicator-text">PAGE 01</span>
+                        </div>
+                        <div class="flex items-center gap-6 mb-8">
+                            <div class="w-28 h-28 bg-[#111] flex items-center justify-center p-4 rounded-lg">
+                                <img id="bk-logo-1" src="" class="max-w-full max-h-full object-contain filter grayscale invert">
+                            </div>
+                            <h2 class="text-6xl font-black text-black tracking-tighter" id="bk-name-1">Brand Name</h2>
+                        </div>
+                        <table class="brief-table flex-1 w-full h-full table-fixed mb-10">
+                            <tbody>
+                                <tr><th>시장 상황 및<br>트렌드 분석</th><td><div id="bk-p1-market" class="auto-fit-text h-full leading-relaxed">내용...</div></td></tr>
+                                <tr><th>타겟 인사이트<br><span class="text-sm font-normal text-gray-500">(Target Insight)</span></th><td><div id="bk-p1-target" class="auto-fit-text h-full leading-relaxed">내용...</div></td></tr>
+                                <tr><th>광고 목표 및<br>포지셔닝</th><td><div id="bk-p1-goal" class="auto-fit-text h-full leading-relaxed">내용...</div></td></tr>
+                                <tr><th>크리에이티브 컨셉<br><span class="text-sm font-normal text-gray-500">(Reason-why)</span></th><td><div id="bk-p1-concept" class="auto-fit-text h-full font-bold text-black leading-relaxed">내용...</div></td></tr>
+                            </tbody>
+                        </table>
+                        <div class="absolute bottom-10 left-24 text-gray-300 font-black tracking-widest text-lg uppercase">JAEMIN STUDIO.</div>
+                        <div class="absolute bottom-10 right-24 text-gray-400 font-bold tracking-widest text-sm" id="bk-date-1"></div>
+                    </div>
+
+                    <!-- [PAGE 2: DATA & INSIGHT] -->
+                    <div id="brand-kit-page-2" class="editorial-page flex flex-col bg-white">
+                        <div class="page-header-line">
+                            <h1 class="text-5xl font-montserrat font-black text-black tracking-tighter uppercase m-0">DATA & INSIGHT</h1>
+                            <span class="page-indicator-text">PAGE 02</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-8 mb-10 mt-4">
+                            <div class="border-t-4 border-cyan-500 pt-6">
+                                <h3 class="text-xs font-bold text-cyan-600 tracking-widest uppercase mb-3" id="bk-p2-insight-1-title">KEY METRIC 01</h3>
+                                <div id="bk-p2-insight-1-desc" class="auto-fit-text h-32 leading-relaxed text-gray-700 font-medium">지표 내용...</div>
+                            </div>
+                            <div class="border-t-4 border-black pt-6">
+                                <h3 class="text-xs font-bold text-gray-500 tracking-widest uppercase mb-3" id="bk-p2-insight-2-title">KEY METRIC 02</h3>
+                                <div id="bk-p2-insight-2-desc" class="auto-fit-text h-32 leading-relaxed text-gray-700 font-medium">지표 내용...</div>
+                            </div>
+                            <div class="border-t-4 border-black pt-6">
+                                <h3 class="text-xs font-bold text-gray-500 tracking-widest uppercase mb-3" id="bk-p2-insight-3-title">OPPORTUNITY</h3>
+                                <div id="bk-p2-insight-3-desc" class="auto-fit-text h-32 leading-relaxed text-gray-700 font-medium">지표 내용...</div>
+                            </div>
+                        </div>
+                        <div class="flex-1 grid grid-cols-2 gap-16 bg-[#fafafa] p-10 border border-[#e5e7eb] rounded-2xl mb-10">
+                            <div class="flex flex-col h-full w-full relative">
+                                <h3 class="text-sm font-bold text-gray-500 tracking-widest uppercase mb-6 absolute top-0 left-0 z-10">MARKET TREND GRAPH</h3>
+                                <div class="chart-container w-full h-full pt-12"><canvas id="bk-trend-chart"></canvas></div>
+                            </div>
+                            <div class="flex flex-col justify-end">
+                                <h3 class="text-sm font-bold text-gray-500 tracking-widest uppercase mb-6">DATA SOURCES (Google Search)</h3>
+                                <ul class="list-disc pl-5 space-y-3" id="bk-p2-sources"></ul>
+                            </div>
+                        </div>
+                        <div class="absolute bottom-10 left-24 text-gray-300 font-black tracking-widest text-lg uppercase">JAEMIN STUDIO.</div>
+                    </div>
+
+                    <!-- [PAGE 3: VISUAL BOARD] -->
+                    <div id="brand-kit-page-3" class="editorial-page flex flex-col bg-white">
+                        <div class="page-header-line">
+                            <h1 class="text-5xl font-montserrat font-black text-black tracking-tighter uppercase m-0">VISUAL BOARD</h1>
+                            <span class="page-indicator-text">PAGE 03</span>
+                        </div>
+                        <div class="flex-1 grid grid-cols-12 gap-12 mt-4">
+                            <div class="col-span-7 flex flex-col h-full">
+                                <h3 class="text-2xl font-black text-black tracking-widest uppercase mb-4">MOOD & TONE</h3>
+                                <div class="auto-fit-text h-16 mb-4"><p id="bk-p3-desc" class="text-base text-gray-600 leading-relaxed">무드 설명...</p></div>
+                                <div id="bk-p3-collage" class="w-full flex-1 grid grid-cols-2 grid-rows-3 gap-4 pb-10"></div>
+                            </div>
+                            <div class="col-span-5 flex flex-col h-full pb-10">
+                                <h3 class="text-xl font-black text-black tracking-widest uppercase mb-6">COLOR PALETTE</h3>
+                                <div id="bk-p3-colors" class="grid grid-cols-2 gap-4 mb-10"></div>
+                                <h3 class="text-xl font-black text-black tracking-widest uppercase mb-6 pt-6 border-t border-gray-200">TYPOGRAPHY</h3>
+                                <div class="mb-10">
+                                    <p class="text-xs text-gray-400 font-bold tracking-widest mb-2">KOR/ENG</p>
+                                    <h4 id="bk-p3-font" class="text-3xl font-black text-black mb-3">Font Name</h4>
+                                    <div class="bg-[#fafafa] p-5 border border-gray-200 rounded-lg">
+                                        <p class="text-2xl text-gray-800 font-serif mb-2">Aa Bb Cc 가 나 다</p>
+                                        <p class="text-xs text-gray-500">직관적이고 미니멀한 서체를 사용하여 정보 전달력을 높입니다.</p>
+                                    </div>
+                                </div>
+                                <h3 class="text-xl font-black text-black tracking-widest uppercase mb-6 pt-6 border-t border-gray-200 mt-auto">KEY ASSET / LOGO</h3>
+                                <div class="bg-[#fafafa] p-6 border border-gray-200 rounded-lg flex items-center justify-center h-32">
+                                    <img id="bk-logo-3" src="" class="max-w-full max-h-full object-contain filter grayscale">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="absolute bottom-10 left-24 text-gray-300 font-black tracking-widest text-lg uppercase">JAEMIN STUDIO.</div>
+                    </div>
+
+                    <!-- [PAGE 4: COPY LOGIC] -->
+                    <div id="brand-kit-page-4" class="editorial-page flex flex-col bg-white">
+                        <div class="page-header-line">
+                            <h1 class="text-5xl font-montserrat font-black text-black tracking-tighter uppercase m-0">COPY LOGIC & IDEATION</h1>
+                            <span class="page-indicator-text">PAGE 04</span>
+                        </div>
+                        <div class="flex-1 flex flex-col justify-between">
+                            <div class="flex items-center justify-between w-full max-w-5xl mx-auto my-12 relative">
+                                <div class="absolute left-0 right-0 top-1/2 h-1 bg-gray-200 -z-10 transform -translate-y-1/2"></div>
+                                <div class="bg-white border-2 border-gray-200 p-6 rounded-full w-64 h-64 flex flex-col justify-center items-center text-center shadow-sm relative">
+                                    <span class="text-xs font-bold text-gray-400 tracking-widest uppercase mb-3">STEP 1. INSIGHT</span>
+                                    <div class="auto-fit-text h-[120px] w-full flex items-center justify-center">
+                                        <p id="bk-p4-insight" class="text-base font-bold text-gray-800 leading-snug">인사이트...</p>
+                                    </div>
+                                </div>
+                                <div class="bg-white p-2 rounded-full border border-gray-200 text-gray-400"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></div>
+                                <div class="bg-white border-4 border-cyan-500 p-6 rounded-full w-64 h-64 flex flex-col justify-center items-center text-center shadow-lg relative">
+                                    <span class="text-xs font-bold text-cyan-500 tracking-widest uppercase mb-3">STEP 2. DIRECTION</span>
+                                    <div class="auto-fit-text h-[120px] w-full flex items-center justify-center">
+                                        <p id="bk-p4-direction" class="text-base font-bold text-black leading-snug">방향성...</p>
+                                    </div>
+                                </div>
+                                <div class="bg-white p-2 rounded-full border border-gray-200 text-gray-400"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg></div>
+                                <div class="bg-cyan-50 border-2 border-cyan-200 p-6 rounded-full w-64 h-64 flex flex-col justify-center items-center text-center shadow-sm relative">
+                                    <span class="absolute -top-3 bg-cyan-500 text-white px-3 py-1 rounded-full text-[10px] font-bold tracking-widest">CORE MESSAGE</span>
+                                    <span class="text-xs font-bold text-cyan-600 tracking-widest uppercase mb-3">STEP 3. MESSAGE</span>
+                                    <div class="auto-fit-text h-[120px] w-full flex items-center justify-center">
+                                        <p id="bk-p4-message" class="text-lg font-black text-cyan-800 leading-snug">메시지...</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-10 mt-auto">
+                                <h2 class="text-3xl font-black text-center text-black tracking-widest uppercase mb-8">3 COPY PROPOSALS</h2>
+                                <div class="grid grid-cols-3 gap-8 w-full max-w-6xl mx-auto">
+                                    <div class="bg-[#fafafa] border border-gray-200 rounded-3xl p-8 flex flex-col relative h-[250px]">
+                                        <span class="bg-black text-white text-[10px] font-bold px-3 py-1.5 rounded-full w-max mb-6 tracking-widest">TYPE A. 공감/감성형</span>
+                                        <div class="auto-fit-text h-20 mb-4 flex items-start"><p id="bk-p4-copy-a" class="text-2xl font-black text-black leading-tight">카피A</p></div>
+                                        <div class="auto-fit-text flex-1 mt-auto"><p id="bk-p4-desc-a" class="text-xs text-gray-500 leading-relaxed">설명</p></div>
+                                    </div>
+                                    <div class="bg-white border-4 border-cyan-500 rounded-3xl p-8 flex flex-col relative shadow-xl transform -translate-y-4 h-[260px]">
+                                        <span class="absolute -top-4 right-8 bg-cyan-500 text-white text-xs font-black px-4 py-1.5 rounded-full tracking-widest shadow-md">BEST PICK</span>
+                                        <span class="bg-cyan-50 text-cyan-600 border border-cyan-200 text-[10px] font-bold px-3 py-1.5 rounded-full w-max mb-6 tracking-widest">TYPE B. 직관/선언형</span>
+                                        <div class="auto-fit-text h-20 mb-4 flex items-start"><p id="bk-p4-copy-b" class="text-3xl font-black text-black leading-tight">카피B</p></div>
+                                        <div class="auto-fit-text flex-1 mt-auto"><p id="bk-p4-desc-b" class="text-xs text-gray-600 leading-relaxed">설명</p></div>
+                                    </div>
+                                    <div class="bg-[#fafafa] border border-gray-200 rounded-3xl p-8 flex flex-col relative h-[250px]">
+                                        <span class="bg-black text-white text-[10px] font-bold px-3 py-1.5 rounded-full w-max mb-6 tracking-widest">TYPE C. 유머/위트형</span>
+                                        <div class="auto-fit-text h-20 mb-4 flex items-start"><p id="bk-p4-copy-c" class="text-2xl font-black text-black leading-tight">카피C</p></div>
+                                        <div class="auto-fit-text flex-1 mt-auto"><p id="bk-p4-desc-c" class="text-xs text-gray-500 leading-relaxed">설명</p></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="absolute bottom-10 left-24 text-gray-300 font-black tracking-widest text-lg uppercase">JAEMIN STUDIO.</div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- 탭 7: ASSISTANT (풀스크린 챗봇) -->
+        <div id="tab-assistant" class="hidden w-full px-6 py-12 bg-[#050505] h-[calc(100vh-64px)]">
+            <div class="max-w-[1200px] mx-auto h-full flex flex-col">
+                <div class="mb-8 text-center">
+                    <h2 class="text-3xl font-black text-white mb-2 tracking-tighter">Creative Assistant.</h2>
+                    <p class="text-gray-400 text-sm">시장 분석, 카피라이팅, 전략 도출 등 무엇이든 깊이 있게 도와드리는 전담 AI 파트너입니다.</p>
+                </div>
+                
+                <div class="flex flex-col flex-1 bg-[#0a0a0a] border border-gray-800 rounded-3xl shadow-2xl overflow-hidden min-h-[500px]">
+                    <div class="bg-black border-b border-gray-800 p-6 flex items-center gap-4">
+                        <div class="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center text-xl shadow-inner font-black text-black">A.</div>
+                        <div>
+                            <h3 class="text-white font-bold tracking-widest text-sm uppercase">AI Creative Partner</h3>
+                            <p class="text-gray-500 text-xs">최고 수준의 전략 디렉터 모드 작동 중</p>
+                        </div>
+                    </div>
+                    
+                    <div id="ai-chat-messages" class="flex-1 overflow-y-auto p-6 md:p-10 flex flex-col gap-8 scrollbar-thin text-sm md:text-base">
+                        <div class="flex items-start gap-4 max-w-[85%]">
+                            <div class="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center text-xl flex-shrink-0 mt-1 shadow-inner font-black text-black">A.</div>
+                            <div class="bg-[#111] text-gray-200 p-6 rounded-2xl rounded-tl-none leading-relaxed border border-gray-800 shadow-xl">
+                                안녕하세요! JAEMIN STUDIO 크리에이티브 어시스턴트입니다.<br><br>단순한 답변을 넘어, 최신 트렌드와 깊이 있는 전략적 인사이트를 제공해 드립니다. 카피라이팅 조언이나 기획 방향성이 필요하다면 언제든 편하게 말씀해 주세요.
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-4 md:p-6 border-t border-gray-800 bg-black flex gap-3">
+                        <input type="text" id="ai-chat-input" placeholder="크리에이티브 전략이나 카피에 대해 무엇이든 깊이 있게 물어보세요..." class="flex-1 bg-[#1a1a1a] border border-gray-700 rounded-2xl px-6 py-4 text-white outline-none focus:border-white transition-colors text-sm md:text-base shadow-inner" onkeypress="if(event.key==='Enter') submitAIChat()">
+                        <button onclick="submitAIChat()" class="bg-white hover:bg-gray-200 text-black px-10 py-4 rounded-2xl transition-colors shadow-lg font-black tracking-widest uppercase">SEND</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 알림창 -->
+    <div id="toast-message" class="fixed bottom-10 left-1/2 transform -translate-x-1/2 bg-white text-black px-8 py-3 rounded-full shadow-2xl font-bold tracking-wide transition-all duration-300 opacity-0 pointer-events-none z-[500] translate-y-4"></div>
+
+    <!-- 프롬프트 모달 -->
+    <div id="prompt-modal" class="fixed inset-0 bg-black/95 z-[200] hidden items-center justify-center p-4 md:p-10 overflow-y-auto">
+        <div class="bg-[#050505] w-full max-w-6xl rounded-3xl relative flex flex-col md:flex-row gap-12 p-8 md:p-14 border border-gray-800 min-h-[70vh] shadow-[0_0_50px_rgba(0,0,0,0.8)]">
+            <button onclick="closePromptModal()" class="absolute top-6 right-6 text-gray-600 hover:text-white transition-colors z-50"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            <div class="md:w-1/3 flex flex-col gap-6">
+                <h2 class="text-4xl md:text-5xl font-black text-white leading-none tracking-tighter mb-2">Visual<br>Prompt<br>Recipe.</h2>
+                <div class="w-full aspect-video rounded-xl border border-gray-800 shadow-2xl overflow-hidden bg-black flex items-center justify-center"><img id="prompt-modal-img" src="" class="w-full h-full object-cover"></div>
+                <div class="flex flex-col gap-3 mt-4">
+                    <a id="prompt-modal-download" href="" download="visual.jpg" class="w-full bg-transparent border border-gray-700 hover:border-gray-500 text-gray-300 hover:text-white py-3.5 px-6 rounded-full font-bold tracking-widest text-center transition-colors flex items-center justify-center gap-2 text-sm">원본 이미지 다운로드</a>
+                    <a href="https://www.genspark.ai/ai_image" target="_blank" onclick="copyPromptKo(event)" class="w-full bg-white hover:bg-gray-200 text-black py-4 px-6 rounded-full font-black tracking-widest text-center transition-colors flex items-center justify-center gap-2 shadow-lg">AI 이미지 생성하러 가기</a>
+                </div>
+                <p class="text-[11px] text-gray-500 text-center font-medium mt-2">버튼 클릭 시 마스터 프롬프트가 즉시 복사됩니다.<br>새 창에서 <strong class="text-gray-300">Ctrl+V (붙여넣기)</strong> 하세요.</p>
+            </div>
+            <div class="md:w-2/3 flex flex-col relative pl-0 md:pl-8 border-t md:border-t-0 md:border-l border-gray-800 pt-8 md:pt-0">
+                <div id="prompt-loading" class="absolute inset-0 bg-[#050505]/95 z-10 flex flex-col items-center justify-center rounded-xl"><div class="loader mb-4 border-white border-t-transparent w-10 h-10"></div><span class="text-white font-bold tracking-widest uppercase text-sm animate-pulse">이미지 요소 심층 분석 중...</span><p class="text-xs text-gray-500 mt-2">고품질 프롬프트 생성을 위해 10초 이상 소요될 수 있습니다.</p></div>
+                <div class="flex-1 flex flex-col">
+                    <div class="flex flex-col md:flex-row py-5 border-b border-gray-800">
+                        <div class="md:w-1/4 font-black text-white text-sm md:text-base mb-2 md:mb-0 pr-4 flex items-center">Model &<br>Subject</div>
+                        <div id="prompt-subject" class="md:w-3/4 bg-transparent text-gray-300 text-sm md:text-base leading-relaxed break-keep"></div>
+                    </div>
+                    <div class="flex flex-col md:flex-row py-5 border-b border-gray-800">
+                        <div class="md:w-1/4 font-black text-white text-sm md:text-base mb-2 md:mb-0 pr-4 flex items-center">Background</div>
+                        <div id="prompt-background" class="md:w-3/4 bg-transparent text-gray-300 text-sm md:text-base leading-relaxed break-keep"></div>
+                    </div>
+                    <div class="flex flex-col md:flex-row py-5 border-b border-gray-800">
+                        <div class="md:w-1/4 font-black text-white text-sm md:text-base mb-2 md:mb-0 pr-4 flex items-center">Camera &<br>Lighting</div>
+                        <div id="prompt-camera" class="md:w-3/4 bg-transparent text-gray-300 text-sm md:text-base leading-relaxed break-keep"></div>
+                    </div>
+                    <div class="flex flex-col md:flex-row py-5 mt-auto">
+                        <div class="md:w-1/4 font-black text-cyan-400 text-base md:text-lg mb-2 md:mb-0 pr-4">Master Prompt<br><span class="text-[10px] text-gray-500 font-normal tracking-wide block mt-1">(Korean)</span></div>
+                        <textarea id="prompt-full-ko" class="md:w-3/4 bg-transparent text-white text-base md:text-lg leading-relaxed outline-none resize-none h-32 font-medium placeholder-gray-700" readonly></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 배너 목업 스튜디오 모달 -->
+    <div id="mockup-studio-modal" class="fixed inset-0 bg-black/95 z-[400] hidden items-center justify-center p-4 md:p-8">
+        <div class="bg-[#050505] w-full max-w-6xl rounded-3xl relative flex flex-col lg:flex-row gap-8 p-8 border border-gray-800 shadow-[0_0_50px_rgba(6,182,212,0.15)]">
+            <div class="absolute top-6 right-6 flex gap-3 z-50">
+                <button onclick="removeMockupFeature()" class="text-[10px] bg-red-900/30 hover:bg-red-900/60 text-red-400 border border-red-800/50 px-3 py-1.5 rounded-full font-bold tracking-widest transition-colors flex items-center gap-1.5">실험 기능 삭제</button>
+                <button onclick="closeMockupStudio()" class="text-gray-500 hover:text-white bg-black rounded-full p-1"><svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+            </div>
+            <div class="lg:w-1/2 flex flex-col items-center justify-center bg-[#0a0a0a] rounded-2xl border border-gray-800 p-4 min-h-[400px]">
+                <canvas id="mockup-canvas" class="max-w-full max-h-[60vh] object-contain shadow-2xl rounded-xl bg-black"></canvas>
+            </div>
+            <div class="lg:w-1/2 flex flex-col gap-6 overflow-y-auto pr-2 max-h-[70vh] scrollbar-thin">
+                <div>
+                    <h3 class="text-2xl font-black text-cyan-400 mb-1">Banner Mockup Studio</h3>
+                    <p class="text-[11px] text-gray-500 font-bold">생성된 카피를 무드보드 이미지 위에 빠르게 얹어보고 테스트합니다.</p>
+                </div>
+                <div class="space-y-2">
+                    <label class="text-[10px] font-black text-white tracking-widest uppercase">1. 배경 이미지 선택</label>
+                    <div id="mockup-thumbnails" class="flex flex-wrap gap-2"></div>
+                </div>
+                <div class="space-y-2 border-t border-gray-800 pt-4">
+                    <label class="text-[10px] font-black text-white tracking-widest uppercase">2. 카피 에디터 (엔터로 줄바꿈)</label>
+                    <textarea id="mockup-text-input" oninput="updateMockupState('text', this.value)" rows="3" class="w-full bg-[#111] border border-gray-700 rounded-xl p-3 text-white text-sm outline-none focus:border-cyan-500 resize-none font-bold"></textarea>
+                </div>
+                <div class="space-y-4 border-t border-gray-800 pt-4">
+                    <label class="text-[10px] font-black text-white tracking-widest uppercase">3. 디자인 컨트롤</label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="space-y-1.5"><span class="text-[10px] text-gray-500">비율</span><div class="flex gap-1"><button id="mk-btn-ratio-11" onclick="updateMockupState('ratio', '1:1')" class="mk-btn-ratio flex-1 bg-cyan-600 text-white text-[10px] py-1.5 rounded-md font-bold">1:1</button><button id="mk-btn-ratio-45" onclick="updateMockupState('ratio', '4:5')" class="mk-btn-ratio flex-1 bg-[#111] text-gray-400 text-[10px] py-1.5 rounded-md font-bold border border-gray-800">4:5</button><button id="mk-btn-ratio-169" onclick="updateMockupState('ratio', '16:9')" class="mk-btn-ratio flex-1 bg-[#111] text-gray-400 text-[10px] py-1.5 rounded-md font-bold border border-gray-800">16:9</button></div></div>
+                        <div class="space-y-1.5"><span class="text-[10px] text-gray-500">글자색</span><div class="flex gap-1"><button id="mk-btn-color-light" onclick="updateMockupState('color', 'light')" class="mk-btn-color flex-1 bg-cyan-600 text-white text-[10px] py-1.5 rounded-md font-bold">White</button><button id="mk-btn-color-dark" onclick="updateMockupState('color', 'dark')" class="mk-btn-color flex-1 bg-[#111] text-gray-400 text-[10px] py-1.5 rounded-md font-bold border border-gray-800">Black</button></div></div>
+                        <div class="space-y-1.5"><span class="text-[10px] text-gray-500">가로 정렬</span><div class="flex gap-1"><button id="mk-btn-align-left" onclick="updateMockupState('align', 'left')" class="mk-btn-align flex-1 bg-cyan-600 text-white text-[10px] py-1.5 rounded-md font-bold">Left</button><button id="mk-btn-align-center" onclick="updateMockupState('align', 'center')" class="mk-btn-align flex-1 bg-[#111] text-gray-400 text-[10px] py-1.5 rounded-md font-bold border border-gray-800">Center</button><button id="mk-btn-align-right" onclick="updateMockupState('align', 'right')" class="mk-btn-align flex-1 bg-[#111] text-gray-400 text-[10px] py-1.5 rounded-md font-bold border border-gray-800">Right</button></div></div>
+                        <div class="space-y-1.5"><span class="text-[10px] text-gray-500">세로 위치</span><div class="flex gap-1"><button id="mk-btn-pos-top" onclick="updateMockupState('pos', 'top')" class="mk-btn-pos flex-1 bg-[#111] text-gray-400 text-[10px] py-1.5 rounded-md font-bold border border-gray-800">Top</button><button id="mk-btn-pos-center" onclick="updateMockupState('pos', 'center')" class="mk-btn-pos flex-1 bg-[#111] text-gray-400 text-[10px] py-1.5 rounded-md font-bold border border-gray-800">Center</button><button id="mk-btn-pos-bottom" onclick="updateMockupState('pos', 'bottom')" class="mk-btn-pos flex-1 bg-cyan-600 text-white text-[10px] py-1.5 rounded-md font-bold">Bottom</button></div></div>
+                    </div>
+                    <div class="space-y-1.5"><span class="text-[10px] text-gray-500 flex justify-between">글자 크기 <span id="font-size-label">48px</span></span><input type="range" min="24" max="120" value="48" oninput="document.getElementById('font-size-label').innerText = this.value+'px'; updateMockupState('fontSize', this.value)" class="w-full accent-cyan-500"></div>
+                </div>
+                <div class="mt-auto pt-6"><button onclick="downloadMockup()" class="w-full bg-white hover:bg-gray-200 text-black py-4 rounded-xl font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(255,255,255,0.2)]">배너 이미지 다운로드</button></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, doc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        window.currentCopyIdeas = [];
+        let brandKitChart = null; 
+
+        // -- 프로그레스 바(%) 시뮬레이션 로직 --
+        let progressIntervals = {};
+        function startProgress(textId, barId, durationMs) {
+            let p = 0;
+            const textEl = document.getElementById(textId);
+            const barEl = barId ? document.getElementById(barId) : null;
+            if(!textEl) return;
+            
+            if(progressIntervals[textId]) clearInterval(progressIntervals[textId]);
+            
+            const step = (95 / (durationMs / 100)); 
+            
+            progressIntervals[textId] = setInterval(() => {
+                p += step;
+                if(p > 95) p = 95;
+                const displayP = Math.floor(p);
+                if(textEl) textEl.innerText = `${displayP}%`;
+                if(barEl) barEl.style.width = `${displayP}%`;
+            }, 100);
+        }
+
+        function endProgress(textId, barId) {
+            if(progressIntervals[textId]) {
+                clearInterval(progressIntervals[textId]);
+                delete progressIntervals[textId];
+            }
+            const textEl = document.getElementById(textId);
+            const barEl = barId ? document.getElementById(barId) : null;
+            if(textEl) textEl.innerText = `100%`;
+            if(barEl) barEl.style.width = `100%`;
+        }
+
+        function showMsg(msg) {
+            const toast = document.getElementById('toast-message');
+            toast.innerText = msg;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            setTimeout(() => toast.classList.add('opacity-0', 'translate-y-4'), 3000);
+        }
+
+        function parseAIJSON(rawText) {
+            try {
+                const clean = rawText.replace(/```json/g, "").replace(/```/g, "").trim();
+                return JSON.parse(clean);
+            } catch (e) {
+                try {
+                    const match = rawText.match(/\[[\s\S]*\]|\{[\s\S]*\}/);
+                    if (match) return JSON.parse(match[0]);
+                } catch (err) {}
+                throw new Error("AI가 데이터 형식을 벗어난 답변을 보냈습니다.");
+            }
+        }
+
+        window.debounce = function(func, wait) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(this, args), wait);
+            };
+        };
+
+        window.cleanCopyText = function(rawText) {
+            if (!rawText) return "";
+            const lines = rawText.split('\n').map(line => line.trim().replace(/^[\s\uFEFF\u00A0\u3000]+|[\s\uFEFF\u00A0\u3000]+$/g, ''));
+            const cleaned = []; let emptyCount = 0;
+            for (let line of lines) {
+                if (line === "") { emptyCount++; if (emptyCount <= 1) cleaned.push(""); }
+                else { emptyCount = 0; cleaned.push(line); }
+            }
+            return cleaned.join('\n');
+        };
+
+        window.toggleSettings = function() {
+            const modal = document.getElementById('settings-modal');
+            modal.classList.toggle('hidden'); modal.classList.toggle('flex');
+        }
+
+        window.switchTab = function(tabName) {
+            ['extract', 'archive', 'visual', 'copy', 'aistudio', 'brandkit', 'assistant'].forEach(name => {
+                const tab = document.getElementById(`tab-${name}`);
+                if(tab) tab.style.display = name === tabName ? 'block' : 'none';
+                
+                const btn = document.getElementById(`nav-${name}`);
+                if(btn) {
+                    if (name === tabName) {
+                        if (name === 'brandkit') btn.className = "uppercase text-pink-500 transition-colors";
+                        else if (name === 'assistant') btn.className = "uppercase text-white transition-colors font-black";
+                        else btn.className = "uppercase text-cyan-400 transition-colors";
+                    } else {
+                        btn.className = "uppercase text-gray-500 hover:text-white transition-colors";
+                    }
+                }
+            });
+            if(tabName === 'archive') window.renderArchiveGrid();
+            if(tabName === 'visual') window.renderVisualGrid();
+            if(tabName === 'copy') window.renderCopyGrid();
+        };
+
+        // --- 명언 렌더링 ---
+        const quotesData = [
+            { en: "If it doesn't sell, it isn't creative.", ko: "팔리지 않으면 크리에이티브가 아니다.", author: "David Ogilvy" },
+            { en: "The consumer isn't a moron. She is your wife.", ko: "소비자는 바보가 아니다. 그녀는 당신의 아내다.", author: "David Ogilvy" },
+            { en: "What really decides consumers to buy or not to buy is the content of your advertising, not its form.", ko: "소비자가 구매를 결정하는 진짜 이유는 광고의 형식이 아니라 그 내용이다.", author: "David Ogilvy" },
+            { en: "Nobody reads ads. People read what interests them, and sometimes it's an ad.", ko: "아무도 광고를 읽지 않는다. 사람들은 흥미로운 것을 읽을 뿐이고, 때론 그것이 광고일 뿐이다.", author: "Howard Gossage" },
+            { en: "Creativity is like washing a pig. It's messy. It has no rules. No clear beginning, middle or end.", ko: "크리에이티브는 돼지를 목욕시키는 것과 같다. 지저분하고, 규칙도 없으며, 시작과 끝도 불분명하다.", author: "Luke Sullivan" }
+        ];
+
+        let currentQuoteIdx = Math.floor(Math.random() * quotesData.length);
+        function showNextQuote() {
+            const qEn = document.getElementById('quote-en');
+            const qKo = document.getElementById('quote-ko');
+            const qAuth = document.getElementById('quote-author');
+            if(!qEn) return;
+            qEn.style.opacity = '0'; qKo.style.opacity = '0'; qAuth.style.opacity = '0';
+            setTimeout(() => {
+                const q = quotesData[currentQuoteIdx];
+                qEn.innerText = `"${q.en}"`; qKo.innerText = q.ko; qAuth.innerText = `- ${q.author}`;
+                qEn.style.opacity = '1'; qKo.style.opacity = '1'; qAuth.style.opacity = '1';
+                currentQuoteIdx = (currentQuoteIdx + 1) % quotesData.length;
+            }, 1000);
+        }
+        setTimeout(showNextQuote, 100);
+        setInterval(showNextQuote, 6000);
+
+        const apiKey = "";
+        window.onload = function() {
+            const savedKey = localStorage.getItem('gemini_api_key') || "";
+            const keyInput = document.getElementById('gemini-key-input');
+            if (keyInput) keyInput.value = savedKey;
+        };
+        window.saveGeminiKey = function() {
+            const keyVal = document.getElementById('gemini-key-input').value.trim();
+            localStorage.setItem('gemini_api_key', keyVal);
+            showMsg("API 키가 안전하게 저장되었습니다!");
+            toggleSettings();
+        };
+        async function requestGemini(promptText, imagesBase64 = [], useSearch = false) {
+            let activeKey = localStorage.getItem('gemini_api_key');
+            if (!activeKey) activeKey = apiKey; 
+            let models = (activeKey && activeKey !== "") ? ["gemini-3.1-pro-preview", "gemini-1.5-pro", "gemini-1.5-flash", "gemini-2.5-flash-preview-09-2025"] : ["gemini-2.5-flash-preview-09-2025"];
+            const parts = [{ text: promptText }];
+            imagesBase64.forEach(b64 => {
+                try {
+                    const mimeType = b64.match(/data:(.*?);base64/)[1];
+                    const data = b64.split(',')[1];
+                    parts.push({ inlineData: { mimeType, data } });
+                } catch(e) {}
+            });
+            const payloadObj = { contents: [{ parts: parts }] };
+            if (useSearch) payloadObj.tools = [{ "google_search": {} }];
+            const payload = JSON.stringify(payloadObj);
+            const delays = [1000, 2000, 4000]; 
+            let errorLogs = []; 
+            for (const model of models) {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${activeKey}`;
+                for (let attempt = 0; attempt <= 2; attempt++) {
+                    try {
+                        const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload });
+                        if (response.ok) {
+                            const data = await response.json();
+                            if (data?.candidates?.[0]?.finishReason === 'SAFETY') throw new Error("안전 필터에 의해 차단됨.");
+                            if (data?.candidates?.[0]?.content?.parts?.[0]?.text) return data.candidates[0].content.parts[0].text;
+                            throw new Error("응답이 비어있습니다.");
+                        } else {
+                            if (response.status === 429) throw new Error("API 요청 한도 초과");
+                            if (response.status === 403) throw new Error("API 키 권한 오류");
+                            if (response.status === 400 || response.status === 404) { errorLogs.push(`[${model}] 지원안됨`); break; }
+                            errorLogs.push(`[${model}] ${response.status} 에러`);
+                        }
+                    } catch (e) {
+                        if (e.message.includes("한도") || e.message.includes("권한") || e.message.includes("안전 필터")) throw e;
+                        errorLogs.push(e.message);
+                    }
+                    if (attempt < 2) await new Promise(res => setTimeout(res, delays[attempt] || 1000));
+                }
+            }
+            throw new Error(`통신 실패: ${errorLogs[0]}`);
+        }
+
+        const firebaseConfig = { apiKey: "AIzaSyC2n6v_mPIhSrzFUY8ccQblvSTB64VTIY8", authDomain: "tvcf-941bf.firebaseapp.com", projectId: "tvcf-941bf", storageBucket: "tvcf-941bf.firebasestorage.app", messagingSenderId: "1029920027489", appId: "1:1029920027489:web:c142e6303b9a701b3bcb20" };
+        let app, auth, db; const authStatus = document.getElementById('auth-status');
+        try { app = initializeApp(firebaseConfig); auth = getAuth(app); db = getFirestore(app); } catch(e) { authStatus.innerHTML = `<div class="w-2 h-2 bg-red-500 rounded-full"></div>초기화 실패`; }
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        let currentUser = null; let archiveData = [];
+
+        async function initAuth() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    try { await signInWithCustomToken(auth, __initial_auth_token); } catch (e) { await signInAnonymously(auth); }
+                } else { await signInAnonymously(auth); }
+            } catch (error) {}
+        }
+        if(auth) initAuth();
+        if(auth) {
+            onAuthStateChanged(auth, user => {
+                currentUser = user;
+                if (user) { authStatus.innerHTML = `<div class="w-2 h-2 bg-green-400 rounded-full"></div>연결됨`; loadArchiveData(); }
+            });
+        }
+        function loadArchiveData() {
+            if(!currentUser) return;
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'ad_archive'), (snapshot) => {
+                archiveData = [];
+                snapshot.forEach(doc => { const data = doc.data(); data.id = doc.id; archiveData.push(data); });
+                archiveData.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                if(document.getElementById('tab-archive').style.display === 'block') window.renderArchiveGrid();
+                if(document.getElementById('tab-visual').style.display === 'block') window.renderVisualGrid();
+                if(document.getElementById('tab-copy').style.display === 'block') window.renderCopyGrid();
+            });
+        }
+
+        // ============================================================================
+        // 🌟 NEW: Message Clearance (검수 기능 - 자사 대조 및 개조식 반영)
+        // ============================================================================
+        document.getElementById('run-clearance-btn').addEventListener('click', async () => {
+            const brand = document.getElementById('clearance-brand').value.trim();
+            const text = document.getElementById('clearance-text').value.trim();
+            const industry = document.getElementById('clearance-industry').value;
+
+            if(!brand) return showMsg("대상 브랜드명을 입력해주세요.");
+            if(!text) return showMsg("검수할 카피를 입력해주세요.");
+
+            document.getElementById('clearance-results').classList.add('hidden');
+            document.getElementById('clearance-loading').classList.remove('hidden');
+            document.getElementById('clearance-loading').classList.add('flex');
+            
+            startProgress('cl-progress-text', 'cl-progress-bar', 12000); 
+
+            try {
+                const prompt = `당신은 최고 수준의 광고 카피 심의 및 전략 검수자(Clearance Inspector)입니다. 
+                현재 대상 브랜드는 '${brand}'이며, 검수할 카피 초안은 다음과 같습니다:
+                "${text}"
+                선택된 산업군은 '${industry}'입니다.
+
+                [필수 지시사항]
+                시간이 걸리더라도 Google Search 도구를 활용하여 실제 최근 2년(2024~2026년) 데이터를 기반으로 다음 세 가지 항목을 검수하고, 최종 대안 카피를 도출하세요.
+                모든 피드백 텍스트는 구구절절한 설명을 배제하고 '극도로 간결하게 핵심만 개조식(Bullet points)'으로 작성하세요.
+                
+                1. 유사도 검사: '${brand}' 본연의 최근 2년 캠페인 메시지를 우선적으로 검색하여 자기표절/중복 여부를 확인하고, 추가로 주요 경쟁사 2~3곳의 최근 캠페인과도 대조하세요.
+                2. 법적/심의 검사: '${industry}' 분야 광고 심의 규정(과장, 의약품 표방, 절대수익 보장 등) 위반 리스크 체크.
+                3. 브랜드 문장 호흡: 검색된 '${brand}'의 최근 카피 스타일(길이, 어미, 톤)을 분석하고, 입력된 카피가 그 호흡에 맞는지 진단.
+
+                위 3가지 검수 결과를 바탕으로, 리스크는 피하면서 브랜드 호흡에 완벽히 맞는 최종 카피안 2개를 제안하세요.
+
+                오직 아래의 순수 JSON 형식으로만 응답해야 합니다. (별도의 텍스트 없이 JSON만 출력. 줄바꿈은 \\n 사용)
+                {
+                  "similarity": {
+                    "badge": "안전 / 주의 / 위험",
+                    "title": "결론 한 줄 요약",
+                    "text": "• 자사 대조(최근 2년): 분석 결과 핵심 요약\\n• 경쟁사 대조: 분석 결과 핵심 요약"
+                  },
+                  "legal": {
+                    "badge": "안전 / 경고 / 위험",
+                    "title": "결론 한 줄 요약",
+                    "text": "• 심의 규정: 리스크 여부 핵심 요약\\n• 대체 제안: 순화 단어 제안 등"
+                  },
+                  "rhythm": {
+                    "title": "결론 한 줄 요약",
+                    "text": "• 브랜드 호흡: 해당 브랜드 톤앤매너 요약\\n• 카피 진단: 현재 카피의 적합성 진단"
+                  },
+                  "proposals": [
+                    { "copy": "최종 제안 카피 1", "reason": "제안 이유 핵심 요약" },
+                    { "copy": "최종 제안 카피 2", "reason": "제안 이유 핵심 요약" }
+                  ]
+                }`;
+
+                const resTextRaw = await requestGemini(prompt, [], true); 
+                const result = parseAIJSON(resTextRaw);
+
+                // UI 업데이트
+                const simBadge = document.getElementById('cl-res-sim-badge');
+                simBadge.innerText = result.similarity.badge;
+                simBadge.className = `px-2 py-0.5 rounded text-[10px] font-bold border flex-shrink-0 ${result.similarity.badge.includes('안전') ? 'bg-emerald-900/30 text-emerald-400 border-emerald-800' : 'bg-amber-900/30 text-amber-400 border-amber-800'}`;
+                document.getElementById('cl-res-sim-text').innerHTML = `<p class="font-bold text-gray-200 mb-2">${result.similarity.title}</p><p class="text-gray-400 whitespace-pre-wrap leading-relaxed">${result.similarity.text}</p>`;
+
+                const legalBadge = document.getElementById('cl-res-legal-badge');
+                legalBadge.innerText = result.legal.badge;
+                legalBadge.className = `px-2 py-0.5 rounded text-[10px] font-bold border flex-shrink-0 ${result.legal.badge.includes('안전') ? 'bg-emerald-900/30 text-emerald-400 border-emerald-800' : 'bg-red-900/30 text-red-400 border-red-800'}`;
+                document.getElementById('cl-res-legal-text').innerHTML = `<p class="font-bold text-gray-200 mb-2">${result.legal.title}</p><p class="text-gray-400 whitespace-pre-wrap leading-relaxed">${result.legal.text}</p>`;
+
+                document.getElementById('cl-res-rhythm-text').innerHTML = `<p class="font-bold text-gray-200 mb-2">${result.rhythm.title}</p><p class="text-gray-400 whitespace-pre-wrap leading-relaxed">${result.rhythm.text}</p>`;
+
+                // 제안 카피 렌더링
+                let propsHtml = '';
+                if(result.proposals && result.proposals.length > 0) {
+                    result.proposals.forEach(p => {
+                        propsHtml += `<div class="bg-black p-4 rounded-lg border border-emerald-900/30 shadow-sm"><p class="text-emerald-300 font-bold text-sm mb-2 leading-tight">"${p.copy}"</p><p class="text-gray-500 text-xs leading-relaxed break-keep">${p.reason}</p></div>`;
+                    });
+                }
+                document.getElementById('cl-res-proposals').innerHTML = propsHtml;
+
+                document.getElementById('clearance-loading').classList.add('hidden');
+                document.getElementById('clearance-loading').classList.remove('flex');
+                document.getElementById('clearance-results').classList.remove('hidden');
+                document.getElementById('clearance-results').classList.add('flex');
+                
+            } catch (e) {
+                showMsg(`검수 오류: ${e.message}`);
+                document.getElementById('clearance-loading').classList.add('hidden');
+                document.getElementById('clearance-loading').classList.remove('flex');
+            } finally {
+                endProgress('cl-progress-text', 'cl-progress-bar');
+            }
+        });
+
+        // ============================================================================
+        // 파일 드래그 앤 드롭 및 PPTX 파싱 로직
+        // ============================================================================
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const catWrapper = document.getElementById('cat-wrapper');
+        const particlesContainer = document.getElementById('particles-container');
+        let vacuumInterval; let isHovering = false;
+
+        function moveCat(e) {
+            if (!isHovering) return;
+            const rect = dropZone.getBoundingClientRect();
+            let clientX = e.clientX; let clientY = e.clientY;
+            if (clientX === undefined && e.touches) { clientX = e.touches[0].clientX; clientY = e.touches[0].clientY; }
+            if (clientX !== undefined) {
+                catWrapper.style.left = `${clientX - rect.left}px`;
+                catWrapper.style.top = `${clientY - rect.top}px`;
+            }
+        }
+        function startVacuum(e) {
+            if (isHovering) return;
+            isHovering = true;
+            dropZone.classList.add('border-cyan-500', 'bg-cyan-900/10');
+            catWrapper.classList.add('is-active');
+            if(e) moveCat(e);
+            const icons = ['📄', '📁', '✨', '⚡', '💡', '🎬'];
+            vacuumInterval = setInterval(() => {
+                const p = document.createElement('div'); p.className = 'file-particle'; p.innerText = icons[Math.floor(Math.random() * icons.length)];
+                const angle = Math.random() * Math.PI * 2; const distance = 120 + Math.random() * 80;
+                p.style.setProperty('--startX', `${Math.cos(angle) * distance}px`);
+                p.style.setProperty('--startY', `${Math.sin(angle) * distance}px`);
+                p.style.setProperty('--startRot', `${(Math.random() - 0.5) * 90}deg`);
+                p.style.setProperty('--endRot', `${(Math.random() - 0.5) * 360}deg`);
+                p.style.animation = `suck-file ${0.3 + Math.random()*0.3}s ease-in forwards`;
+                particlesContainer.appendChild(p);
+                setTimeout(() => p.remove(), 600);
+            }, 50);
+        }
+        function stopVacuum() {
+            isHovering = false; dropZone.classList.remove('border-cyan-500', 'bg-cyan-900/10'); catWrapper.classList.remove('is-active');
+            clearInterval(vacuumInterval); particlesContainer.innerHTML = '';
+            setTimeout(() => { if(!isHovering) { catWrapper.style.left = `50%`; catWrapper.style.top = `50%`; } }, 300);
+        }
+
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('mouseenter', startVacuum);
+        dropZone.addEventListener('mousemove', moveCat);
+        dropZone.addEventListener('mouseleave', stopVacuum);
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); if (!isHovering) startVacuum(e); moveCat(e); });
+        dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('drag-over'); stopVacuum(); });
+        dropZone.addEventListener('drop', (e) => { e.preventDefault(); dropZone.classList.remove('drag-over'); stopVacuum(); if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files); });
+        fileInput.addEventListener('change', (e) => { if (e.target.files.length) handleFiles(e.target.files); });
+
+        const loading = document.getElementById('loading');
+        const resultsContainer = document.getElementById('results-container');
+        const analyzeSaveBtn = document.getElementById('analyze-save-btn');
+        let extractedFilesBatch = [];
+
+        function fileToArrayBuffer(file) {
+            return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(reader.error); reader.readAsArrayBuffer(file); });
+        }
+        function compressImage(blob, maxWidth = 800) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas'); const scale = maxWidth / img.width;
+                        canvas.width = maxWidth; canvas.height = img.height * scale;
+                        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                        resolve(canvas.toDataURL('image/jpeg', 0.6));
+                    };
+                    img.onerror = () => resolve(null); img.src = e.target.result;
+                };
+                reader.onerror = () => resolve(null); reader.readAsDataURL(blob);
+            });
+        }
+        async function parsePPTX(file) {
+            const zip = new JSZip(); const arrayBuffer = await fileToArrayBuffer(file);
+            const contents = await zip.loadAsync(new Uint8Array(arrayBuffer));
+            const imageFiles = Object.keys(contents.files).filter(name => name.startsWith('ppt/media/') && name.match(/\.(png|jpe?g|gif|webp)$/i)).sort();
+            let imagesBase64 = [];
+            for (let i = 0; i < Math.min(imageFiles.length, 8); i++) {
+                try { const blob = await contents.files[imageFiles[i]].async('blob'); const b64 = await compressImage(blob, 400); if (b64) imagesBase64.push(b64); } catch (e) {}
+            }
+            const slideFiles = Object.keys(contents.files).filter(name => name.startsWith('ppt/slides/') && name.endsWith('.xml')).sort();
+            let text = ""; const parser = new DOMParser();
+            for (let fname of slideFiles) {
+                try {
+                    const xml = await contents.files[fname].async('string'); const xmlDoc = parser.parseFromString(xml, "text/xml");
+                    let tags = xmlDoc.getElementsByTagNameNS("*", "t"); if (!tags.length) tags = xmlDoc.getElementsByTagName("a:t"); if (!tags.length) tags = xmlDoc.getElementsByTagName("t");
+                    for (let i = 0; i < tags.length; i++) if (tags[i].textContent) text += tags[i].textContent + " ";
+                } catch (e) {}
+            }
+            return { filename: file.name, text: text.trim(), imagesBase64 };
+        }
+        
+        async function handleFiles(files) {
+            const pptxFiles = Array.from(files).filter(f => f.name.toLowerCase().endsWith('.pptx'));
+            if(!pptxFiles.length) return showMsg('PPTX 파일만 올릴 수 있습니다.');
+            resultsContainer.classList.add('hidden'); loading.classList.remove('hidden');
+            
+            startProgress('extract-percent-initial', 'extract-progress-bar-initial', 3000); 
+            
+            extractedFilesBatch = [];
+            for(let i=0; i<pptxFiles.length; i++) {
+                try { const extracted = await parsePPTX(pptxFiles[i]); if(extracted && (extracted.text.length > 0 || extracted.imagesBase64.length > 0)) extractedFilesBatch.push(extracted); } catch (err) {}
+            }
+            
+            endProgress('extract-percent-initial', 'extract-progress-bar-initial');
+            loading.classList.add('hidden');
+            
+            if (extractedFilesBatch.length > 0) { 
+                resultsContainer.classList.remove('hidden'); 
+                analyzeSaveBtn.disabled = false; 
+                analyzeSaveBtn.innerText = `심층 AI 분석 후 저장하기 (${extractedFilesBatch.length}개)`; 
+            } 
+            else showMsg("데이터 추출에 실패했습니다.");
+        }
+
+        analyzeSaveBtn.addEventListener('click', async () => {
+            if(!currentUser) { toggleSettings(); return showMsg("DB 연결 필요"); }
+            analyzeSaveBtn.disabled = true; 
+            
+            document.getElementById('analyze-progress-container').classList.remove('hidden');
+            document.getElementById('analyze-progress-container').classList.add('flex');
+            
+            let successCount = 0; let lastErrorMsg = "";
+            const totalFiles = extractedFilesBatch.length;
+            
+            for(let i=0; i<totalFiles; i++) {
+                const fileObj = extractedFilesBatch[i]; 
+                analyzeSaveBtn.innerText = `AI 딥러닝 분석 중 [${i+1}/${totalFiles}]...`;
+                
+                startProgress('analyze-progress-text', 'analyze-progress-bar', 10000);
+
+                let analysisObj = { brand: fileObj.filename.replace(".pptx", ""), category: "ETC", summary: "", keywords: [], visual_tags: [], manifesto_copy: fileObj.text, market_analysis: "", target_audience: "", creative_strategy: "" };
+                try {
+                    const prompt = `당신은 최고 수준의 글로벌 광고 전략가이자 카피라이터입니다. 다음은 수집된 TVCF 광고 영상의 PPTX 파일 내 원본 텍스트와 일부 스토리보드 이미지입니다.
+                    시간이 다소 걸리더라도 이미지를 매우 꼼꼼하게 분석하고, 텍스트에 내포된 전략을 깊이 있게 파악하여 완벽한 전문가 수준의 메타데이터를 도출하세요.
+                    
+                    1. 실제 광고 카피(COPYWRITE) 원문을 절대 창작하지 말고, 시각적 카타르시스를 느낄 수 있도록 '문단'을 정교하게 나누어 주세요. 
+                    2. 해당 브랜드를 바탕으로 당시의 광고업계 트렌드 분석(market_analysis), 주 타겟 고객층의 심리(target_audience), 영상 크리에이티브 도출 배경전략(creative_strategy)을 전문가의 시선으로 매우 상세하고 깊이 있게 추론해 주세요.
+                    3. 이미지를 분석하여 영상의 비주얼 특징을 나타내는 카테고리 태그를 정확히 5개 추출해주세요. ("톤:O", "배경:O", "인물:O", "카피:O", "카메라:O" 형태 유지)
+                    
+                    반드시 아래의 순수 JSON 구조로만 답변해야 합니다:
+                    { "brand": "브랜드명", "category": "카테고리", "summary": "1줄 요약", "keywords": ["키워드1","키워드2"], "visual_tags": ["톤:다크시네마", "배경:도심야경", "인물:20대여성", "카피:볼드고딕", "카메라:로우앵글"], "manifesto_copy": "정제된 카피 원문...", "market_analysis": "전문가 수준의 심층 분석...", "target_audience": "구체적인 타겟 심리 분석...", "creative_strategy": "크리에이티브 전략 심층 분석..." }
+                    [원본 텍스트]: ${fileObj.text.substring(0, 3000)}`;
+                    
+                    const resTextRaw = await requestGemini(prompt, fileObj.imagesBase64.slice(0, 3));
+                    try { const parsed = parseAIJSON(resTextRaw); analysisObj = { ...analysisObj, ...parsed }; } catch (jsonErr) {}
+                    const finalizedCopy = window.cleanCopyText(analysisObj.manifesto_copy || fileObj.text) || "";
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'ad_archive'), {
+                        brand: analysisObj.brand || "미상", category: analysisObj.category || "ETC", summary: analysisObj.summary || "",
+                        keywords: analysisObj.keywords || [], visual_tags: analysisObj.visual_tags || [], manifesto_copy: finalizedCopy,
+                        market_analysis: analysisObj.market_analysis || "", target_audience: analysisObj.target_audience || "",
+                        creative_strategy: analysisObj.creative_strategy || "", images: fileObj.imagesBase64, timestamp: new Date().toISOString()
+                    });
+                    successCount++;
+                } catch (e) { lastErrorMsg = e.message; }
+                
+                endProgress('analyze-progress-text', 'analyze-progress-bar');
+            }
+            
+            analyzeSaveBtn.disabled = false; analyzeSaveBtn.innerText = "아카이브에 저장하기";
+            document.getElementById('analyze-progress-container').classList.add('hidden');
+            document.getElementById('analyze-progress-container').classList.remove('flex');
+            
+            if (successCount > 0) { resultsContainer.classList.add('hidden'); showMsg(`성공적으로 ${successCount}개 심층 분석 및 저장 완료!`); switchTab('archive'); } 
+            else { showMsg(`저장 실패: ${lastErrorMsg || "용량 초과 또는 통신 오류"}`); }
+        });
+
+        // ============================================================================
+        // 렌더링 로직
+        // ============================================================================
+        window.toggleCardStrategy = function(btn) {
+            const card = btn.closest('.archive-card');
+            const copySection = card.querySelector('.copy-section');
+            const strategySection = card.querySelector('.strategy-section');
+            if (copySection.classList.contains('hidden')) {
+                copySection.classList.remove('hidden', 'opacity-0'); copySection.classList.add('block', 'opacity-100');
+                strategySection.classList.add('hidden', 'opacity-0'); strategySection.classList.remove('block', 'opacity-100');
+                btn.innerHTML = `<span class="w-1.5 h-1.5 bg-purple-400 rounded-full animate-pulse"></span> View Campaign Strategy`;
+                btn.classList.replace('border-purple-800/40', 'border-gray-800');
+            } else {
+                copySection.classList.add('hidden', 'opacity-0'); copySection.classList.remove('block', 'opacity-100');
+                strategySection.classList.remove('hidden', 'opacity-0'); strategySection.classList.add('block', 'opacity-100');
+                btn.innerHTML = `<span class="w-1.5 h-1.5 bg-cyan-400 rounded-full animate-pulse"></span> View Copy`;
+                btn.classList.replace('border-gray-800', 'border-purple-800/40');
+            }
+        };
+
+        window.renderArchiveGrid = function() {
+            const term = document.getElementById('archive-search').value.toLowerCase();
+            const grid = document.getElementById('archive-grid'); 
+            const filtered = archiveData.filter(ad => (ad.brand||'').toLowerCase().includes(term) || (ad.manifesto_copy||'').toLowerCase().includes(term));
+            const maxItems = 40; const slicedData = filtered.slice(0, maxItems);
+            let gridHTML = '';
+            
+            slicedData.forEach(ad => {
+                const imgsHtml = (ad.images || []).map(img => `<div class="relative group aspect-video overflow-hidden rounded-xl border border-gray-800/80 hover:border-cyan-500/50 hover:scale-[1.02] transition duration-300 shadow-md"><img src="${img}" loading="lazy" class="w-full h-full object-cover opacity-95 group-hover:opacity-100 transition duration-300"></div>`).join('');
+                gridHTML += `
+                    <div class="archive-card render-optimize group bg-[#090909] border border-gray-800 rounded-[2.5rem] overflow-hidden flex flex-col md:flex-row hover:border-cyan-500/50 transition duration-500 shadow-2xl h-auto md:h-[480px] max-h-[480px] mb-12 relative">
+                        <div class="md:w-6/12 bg-[#030303] p-6 flex flex-col justify-center h-full overflow-hidden"><div class="grid grid-cols-2 gap-3.5 h-full overflow-y-auto pr-1.5 scrollbar-thin">${imgsHtml || '<div class="text-gray-800 text-sm col-span-full text-center py-20">NO VISUALS</div>'}</div></div>
+                        <div class="md:w-6/12 p-8 md:p-10 flex flex-col justify-between relative bg-gradient-to-br from-[#111] to-black z-10 h-full overflow-hidden">
+                            <div class="flex justify-between items-center mb-3"><span class="text-cyan-400 font-bold text-xs tracking-[0.2em] uppercase">TVCF VISUAL & COPY</span></div>
+                            <div class="relative flex-1 overflow-hidden h-[280px]">
+                                <div class="copy-section transition-all duration-300 opacity-100 block text-left">
+                                    <h3 class="text-3xl font-black text-white mb-1 tracking-tighter leading-none text-left">${ad.brand}</h3>
+                                    <h4 class="text-gray-400 font-semibold text-xs mb-4 tracking-wide text-left">${ad.summary}</h4>
+                                    <div class="text-left border-l-2 border-cyan-500/30 pl-4 text-gray-200 text-sm md:text-base leading-loose font-sans whitespace-pre-wrap max-h-[190px] overflow-y-auto pr-2 tracking-wide font-light scrollbar-thin">${window.cleanCopyText(ad.manifesto_copy)}</div>
+                                </div>
+                                <div class="strategy-section transition-all duration-300 opacity-0 hidden text-left h-full">
+                                    <h3 class="text-xl font-black text-white mb-4 tracking-tighter leading-none text-left">${ad.brand}</h3>
+                                    <div class="space-y-4 overflow-y-auto max-h-[220px] pr-2 scrollbar-thin text-left">
+                                        <div class="space-y-1 text-left border-l-2 border-purple-500/30 pl-3"><h5 class="text-[10px] font-black text-purple-400">📊 MARKET TREND</h5><p class="text-gray-300 text-sm">${ad.market_analysis}</p></div>
+                                        <div class="space-y-1 text-left border-l-2 border-cyan-500/30 pl-3"><h5 class="text-[10px] font-black text-cyan-400">🎯 TARGET</h5><p class="text-gray-300 text-sm">${ad.target_audience}</p></div>
+                                        <div class="space-y-1 text-left border-l-2 border-yellow-500/30 pl-3"><h5 class="text-[10px] font-black text-yellow-400">💡 CREATIVE INTENT</h5><p class="text-gray-300 text-sm">${ad.creative_strategy}</p></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between pt-4 border-t border-gray-800 mt-auto">
+                                <div class="flex flex-wrap gap-1.5">${(ad.keywords||[]).map(k=>`<span class="text-[9px] border border-gray-800 text-gray-500 px-2 py-0.5 rounded-full">#${k}</span>`).join('')}</div>
+                                <button onclick="toggleCardStrategy(this)" class="strategy-toggle-btn text-[9px] text-gray-400 hover:text-cyan-400 flex items-center gap-1.5 bg-gray-900/60 px-3 py-1.5 rounded-full border border-gray-800 transition font-black tracking-widest uppercase"><span class="w-1.5 h-1.5 bg-purple-400 rounded-full animate-pulse"></span> View Campaign Strategy</button>
+                            </div>
+                        </div>
+                    </div>`;
+            });
+            if (filtered.length > maxItems) gridHTML += `<div class="text-center py-10 text-gray-500 text-xs font-bold tracking-widest uppercase bg-[#0a0a0a] rounded-2xl border border-gray-800">더 많은 결과를 보려면 검색어를 구체적으로 입력해주세요 (최대 ${maxItems}개 캠페인 표시중)</div>`;
+            if (grid) grid.innerHTML = gridHTML; 
+        };
+        document.getElementById('archive-search').addEventListener('input', window.debounce(window.renderArchiveGrid, 300));
+
+        let currentVisualFilter = 'ALL';
+        window.setVisualFilter = function(tag) { currentVisualFilter = tag; window.renderVisualGrid(); };
+        window.renderVisualGrid = function() {
+            const term = document.getElementById('visual-search').value.toLowerCase();
+            const grid = document.getElementById('visual-grid'); 
+            const filterContainer = document.getElementById('visual-filters');
+            let tagsByCategory = { '톤': new Set(), '배경': new Set(), '인물': new Set(), '카피': new Set(), '카메라': new Set(), '기타': new Set() };
+            archiveData.forEach(ad => {
+                (ad.visual_tags || []).forEach(t => {
+                    if (t.startsWith('톤:')) tagsByCategory['톤'].add(t); else if (t.startsWith('배경:')) tagsByCategory['배경'].add(t);
+                    else if (t.startsWith('인물:')) tagsByCategory['인물'].add(t); else if (t.startsWith('카피:')) tagsByCategory['카피'].add(t);
+                    else if (t.startsWith('카메라:')) tagsByCategory['카메라'].add(t); else tagsByCategory['기타'].add(t);
+                });
+            });
+            if(filterContainer) {
+                let tagsHTML = `<div class="flex flex-col gap-3 w-full"><div class="flex mb-3"><button onclick="setVisualFilter('ALL')" class="${currentVisualFilter === 'ALL' ? 'bg-cyan-500 text-white border-cyan-500 shadow-[0_0_15px_rgba(6,182,212,0.5)]' : 'bg-[#111] text-gray-400 hover:text-white border-gray-800'} px-8 py-3 rounded-full text-xs font-black transition border tracking-widest uppercase flex items-center gap-2"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg> ALL (전체보기)</button></div>`;
+                const catLabels = { '톤': '🎨 VIBE (분위기/톤)', '배경': '🌃 SPACE (배경)', '인물': '👤 MODEL (인물)', '카피': '🔠 TYPO (카피)', '카메라': '🎥 CAMERA (카메라 구도)', '기타': '🏷️ ETC (기타)' };
+                for (const [cat, tagSet] of Object.entries(tagsByCategory)) {
+                    if (tagSet.size === 0) continue;
+                    const isOpen = tagSet.has(currentVisualFilter) ? 'open' : '';
+                    tagsHTML += `<details ${isOpen} class="bg-[#0a0a0a] rounded-2xl border border-gray-800 overflow-hidden group transition-all"><summary class="cursor-pointer p-4 md:p-5 flex justify-between items-center list-none [&::-webkit-details-marker]:hidden hover:bg-gray-900/50 transition-colors select-none"><div class="flex items-center gap-3"><span class="text-xs md:text-sm font-black text-cyan-500 tracking-widest uppercase">${catLabels[cat]}</span><span class="bg-[#111] border border-gray-700 text-gray-400 text-[10px] px-2.5 py-0.5 rounded-full font-bold">${tagSet.size}</span></div><svg class="w-5 h-5 text-gray-600 transition-transform duration-300 group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></summary><div class="p-4 md:p-5 pt-3 border-t border-gray-800/80 flex flex-wrap gap-2 bg-[#050505]">`;
+                    Array.from(tagSet).sort().forEach(tag => {
+                        const isActive = currentVisualFilter === tag; const displayTag = tag.replace(/^(톤|배경|인물|카피|카메라):/, '');
+                        tagsHTML += `<button onclick="setVisualFilter('${tag}')" class="${isActive ? 'bg-pink-600 text-white border-pink-500 shadow-[0_0_10px_rgba(236,72,153,0.4)]' : 'bg-black text-gray-400 hover:text-white border-gray-700'} px-4 py-2 rounded-full text-[11px] font-bold transition border">#${displayTag}</button>`;
+                    });
+                    tagsHTML += `</div></details>`;
+                }
+                tagsHTML += `</div>`;
+                filterContainer.innerHTML = tagsHTML;
+            }
+            const filtered = archiveData.filter(ad => {
+                const matchSearch = (ad.brand||'').toLowerCase().includes(term);
+                const matchTag = currentVisualFilter === 'ALL' ? true : (ad.visual_tags || []).includes(currentVisualFilter);
+                return matchSearch && matchTag;
+            });
+            let allImages = [];
+            filtered.forEach(ad => { (ad.images || []).forEach((img, idx) => { allImages.push({ id: ad.id, brand: ad.brand, img: img, idx: idx, tags: ad.visual_tags || [] }); }); });
+            const maxImages = 100; const slicedImages = allImages.slice(0, maxImages);
+            let gridHTML = ''; 
+            slicedImages.forEach(item => {
+                const displayTags = (item.tags||[]).map(t => `#${t.split(':')[1] || t}`).join(' ');
+                gridHTML += `
+                    <div class="render-optimize group cursor-pointer flex flex-col" onclick="generateImagePrompt('${item.id}', ${item.idx})">
+                        <div class="relative w-full aspect-video rounded-md overflow-hidden bg-gray-900 border border-gray-800 group-hover:border-pink-500 transition-colors shadow-lg">
+                            <img src="${item.img}" loading="lazy" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity">
+                            <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"><span class="bg-pink-600 text-white text-[11px] px-4 py-2 rounded-full font-bold shadow-lg tracking-widest flex items-center gap-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg> 프롬프트 추출</span></div>
+                        </div>
+                        <div class="mt-3 flex flex-col pl-1"><span class="text-[10px] text-gray-500 font-bold mb-1 tracking-widest uppercase">${item.brand}</span><span class="text-xs font-bold text-gray-300 truncate">${displayTags}</span></div>
+                    </div>`;
+            });
+            if (allImages.length > maxImages) gridHTML += `<div class="col-span-full w-full text-center py-10 text-gray-500 text-xs font-bold tracking-widest uppercase bg-[#0a0a0a] rounded-xl border border-gray-800">최대 ${maxImages}개의 이미지만 표시중입니다. (검색어와 필터를 활용해 보세요)</div>`;
+            if (grid) grid.innerHTML = gridHTML; 
+        };
+        document.getElementById('visual-search').addEventListener('input', window.debounce(window.renderVisualGrid, 300));
+
+        window.renderCopyGrid = function() {
+            const term = document.getElementById('copy-search').value.toLowerCase();
+            const grid = document.getElementById('copy-grid'); 
+            const filtered = archiveData.filter(ad => (ad.brand||'').toLowerCase().includes(term) || (ad.manifesto_copy||'').toLowerCase().includes(term));
+            const maxItems = 60; const slicedData = filtered.slice(0, maxItems);
+            let gridHTML = '';
+            slicedData.forEach(ad => {
+                gridHTML += `<div class="render-optimize bg-[#090909] p-8 md:p-12 rounded-2xl border border-gray-800 hover:border-cyan-500/50 transition duration-300 shadow-xl text-left"><h3 class="text-cyan-400 font-black text-lg md:text-xl mb-6 tracking-wide text-left">${ad.brand}</h3><div class="text-left text-gray-300 font-sans text-sm md:text-base leading-loose whitespace-pre-wrap tracking-wide font-normal">${window.cleanCopyText(ad.manifesto_copy)}</div></div>`;
+            });
+            if (filtered.length > maxItems) gridHTML += `<div class="col-span-full w-full text-center py-10 text-gray-500 text-xs font-bold tracking-widest uppercase bg-[#0a0a0a] rounded-2xl border border-gray-800">최대 ${maxItems}개 표시중</div>`;
+            if (grid) grid.innerHTML = gridHTML;
+        };
+        document.getElementById('copy-search').addEventListener('input', window.debounce(window.renderCopyGrid, 300));
+
+        // ============================================================================
+        // AI STUDIO (Find Visual / Find Copy) - 고도화 프롬프트 & 진행률 추가
+        // ============================================================================
+        document.getElementById('find-visual-btn').addEventListener('click', async () => {
+            const draft = document.getElementById('draft-copy-input').value.trim();
+            if(!draft) return showMsg("카피 초안을 입력해주세요.");
+            if(!archiveData.length) return showMsg("아카이브 데이터가 없습니다. 먼저 PPT를 업로드해 주세요.");
+            
+            document.getElementById('recommend-loading').classList.remove('hidden');
+            document.getElementById('recommend-loading').classList.add('flex');
+            startProgress('vis-progress-text', 'vis-progress-bar', 8000);
+            
+            const gridWrapper = document.getElementById('recommend-grid'); const grid = document.getElementById('moodboard-container');
+            gridWrapper.classList.add('hidden'); grid.innerHTML = '';
+            
+            try {
+                const safeArchive = archiveData.slice(0, 30).map(a=>({ id: a.id, brand: a.brand, summary: (a.summary || '').substring(0, 100) }));
+                const prompt = `당신은 최고 수준의 아트 디렉터(Art Director)입니다. 시간이 걸려도 좋으니 사용자가 작성 중인 기획안의 "핵심 감정과 은유적 메시지"를 깊이 파악하세요.
+                [사용자 기획안]: "${draft}"
+                [아카이브 데이터]:\n${JSON.stringify(safeArchive)}
+                위 데이터에서 1차원적인 매칭을 피하고, 기획안의 분위기를 시각적으로 가장 압도적으로 표현할 수 있는 캠페인 ID를 최소 4개에서 최대 8개까지 골라주세요.
+                반드시 아래의 JSON 배열 형식으로만 응답하세요:\n["id1", "id2", "id3", ...]`;
+                
+                const resTextRaw = await requestGemini(prompt); let recommendedIds = parseAIJSON(resTextRaw);
+                let moodboardHtml = '';
+                recommendedIds.forEach(id => {
+                    const ad = archiveData.find(a=>a.id === id);
+                    if(ad && ad.images && ad.images.length > 0) {
+                        ad.images.slice(0, 2).forEach((imgUrl, imgIdx) => {
+                            moodboardHtml += `<div class="relative w-full aspect-video rounded-lg overflow-hidden border border-gray-800 shadow-md group cursor-pointer" onclick="generateImagePrompt('${ad.id}', ${imgIdx})"><img src="${imgUrl}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"><div class="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end"><p class="text-[10px] text-gray-300 truncate tracking-widest uppercase">${ad.brand}</p><p class="text-xs text-white font-bold truncate">${ad.summary || ad.brand + ' 캠페인'}</p></div></div>`;
+                        });
+                    }
+                });
+                grid.innerHTML = moodboardHtml || '<p class="text-gray-500 text-xs">매칭되는 이미지가 없습니다.</p>'; gridWrapper.classList.remove('hidden');
+            } catch(e) { showMsg(`비주얼 추천 오류: ${e.message}`); }
+            
+            endProgress('vis-progress-text', 'vis-progress-bar');
+            document.getElementById('recommend-loading').classList.add('hidden');
+            document.getElementById('recommend-loading').classList.remove('flex');
+        });
+
+        document.getElementById('find-copy-btn').addEventListener('click', async () => {
+            const draft = document.getElementById('draft-visual-input').value.trim();
+            if(!draft) return showMsg("비주얼 느낌이나 컨셉을 입력해주세요.");
+            if(!archiveData.length) return showMsg("아카이브 데이터가 없습니다. 먼저 PPT를 업로드해 주세요.");
+            
+            document.getElementById('aicopy-recommend-loading').classList.remove('hidden');
+            document.getElementById('aicopy-recommend-loading').classList.add('flex');
+            startProgress('copy-progress-text', 'copy-progress-bar', 10000);
+            
+            const grid = document.getElementById('aicopy-recommend-grid'); grid.classList.add('hidden'); grid.innerHTML = '';
+            
+            try {
+                const safeArchive = archiveData.slice(0, 30).map(a=>({ id: a.id, brand: a.brand, copy: (a.manifesto_copy || '').substring(0, 200) }));
+                const prompt = `당신은 최고 수준의 카피라이터(Copywriter) 디렉터입니다. 시간이 걸려도 좋으니 사용자가 원하는 컨셉을 심층적으로 분석하세요.
+                [사용자 컨셉]: "${draft}"
+                [아카이브 데이터]: \n${JSON.stringify(safeArchive)}
+                위 아카이브에서 사용자가 원하는 느낌과 완벽히 공명하는 '1줄짜리 핵심 헤드카피(Headline)'를 심사숙고하여 찾아주세요. 반드시 서로 다른 브랜드의 캠페인에서 4~5개를 엄선해야 합니다.
+                반드시 아래 JSON 배열 형식으로만 응답:\n[{"id": "원본캠페인id", "brand": "원본브랜드명", "line": "추출한 1줄 카피", "reason": "이 카피가 왜 사용자의 컨셉을 관통하는지 전문가적 시선으로 심층 설명"}]`;
+                
+                const resTextRaw = await requestGemini(prompt); let list = parseAIJSON(resTextRaw); if (!Array.isArray(list)) list = [list];
+                let copyHtml = '<p class="text-xs text-gray-500 mb-2 font-bold tracking-widest uppercase">✨ Select to adapt for your brand</p>';
+                list.forEach((rec, index) => {
+                    const line = rec.line;
+                    copyHtml += `<div class="bg-black p-5 rounded-xl border border-gray-800 hover:border-purple-500/50 transition-colors shadow-lg"><div class="cursor-pointer flex flex-col group" onclick="document.getElementById('adapt-box-${index}').classList.toggle('hidden')"><div class="flex justify-between items-start mb-2"><span class="bg-purple-900/40 text-purple-400 border border-purple-800/50 px-2 py-0.5 rounded-md text-[9px] font-bold tracking-widest uppercase">${rec.brand}</span><svg class="w-5 h-5 text-gray-600 group-hover:text-purple-400 ml-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg></div><p class="text-gray-200 font-medium leading-relaxed group-hover:text-white transition-colors">"${line}"</p><p class="text-gray-500 text-[10px] mt-2 line-clamp-1">${rec.reason}</p></div><div id="adapt-box-${index}" class="hidden mt-5 pt-5 border-t border-gray-800/80"><p class="text-[10px] text-purple-400 font-bold mb-2 tracking-widest uppercase">타겟 브랜드 톤앤매너로 변환하기</p><div class="flex gap-2"><input type="text" id="adapt-brand-${index}" placeholder="예: 나이키, 애플, 샤넬..." class="flex-1 bg-[#111] border border-gray-700 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-purple-500"><button onclick="adaptBrandCopy('${line.replace(/'/g, "\\'")}', ${index})" class="bg-purple-600 hover:bg-purple-500 text-white px-4 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-colors shadow-lg">변환</button></div><div id="adapt-result-${index}" class="mt-4 hidden p-4 bg-purple-900/10 border border-purple-800/30 rounded-lg"></div></div></div>`;
+                });
+                grid.innerHTML = copyHtml; grid.classList.remove('hidden');
+            } catch(e) { showMsg(`카피 추천 오류: ${e.message}`); }
+            
+            endProgress('copy-progress-text', 'copy-progress-bar');
+            document.getElementById('aicopy-recommend-loading').classList.add('hidden');
+            document.getElementById('aicopy-recommend-loading').classList.remove('flex');
+        });
+
+        window.adaptBrandCopy = async function(originalLine, index) {
+            const brand = document.getElementById(`adapt-brand-${index}`).value.trim();
+            if(!brand) return showMsg("브랜드명을 입력해주세요.");
+            const resultBox = document.getElementById(`adapt-result-${index}`);
+            resultBox.classList.remove('hidden'); resultBox.innerHTML = '<div class="flex items-center gap-2"><div class="loader w-3 h-3 border border-purple-500 border-t-transparent mx-0"></div><span class="text-[10px] text-purple-400">브랜드 철학을 딥러닝 분석하며 변환 중...</span></div>';
+            try {
+                const prompt = `당신은 탑티어 카피라이터 디렉터입니다. 원본 카피: "${originalLine}" / 적용할 타겟 브랜드: "${brand}"
+                단순히 단어만 바꾸지 마시고, 타겟 브랜드의 철학, 브랜드 아이덴티티, 슬로건 톤앤매너를 구글링 수준으로 깊이 있게 고려하여 완벽하게 체화된 1줄의 카피로 재창조하세요. 부가 설명 없이 오직 결과 카피 문자열 1줄만 텍스트로 출력해.`;
+                const res = await requestGemini(prompt);
+                const safeResForDisplay = res.replace(/"/g, ''); const safeResForCopy = res.replace(/'/g, "\\'").replace(/"/g, '');
+                resultBox.innerHTML = `<p class="font-black text-white text-lg tracking-wide leading-relaxed">"${safeResForDisplay}"</p><div class="flex flex-wrap gap-3 mt-3"><button onclick="navigator.clipboard.writeText('${safeResForCopy}'); showMsg('브랜드 카피가 복사되었습니다!');" class="text-[10px] text-purple-400 hover:text-white flex items-center gap-1 font-bold tracking-widest bg-purple-900/20 px-3 py-1.5 rounded-full border border-purple-800/50 transition-colors"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg> 복사하기</button><button onclick="window.openMockupStudio('${safeResForCopy}')" class="mockup-feature-btn text-[10px] text-cyan-400 hover:text-white flex items-center gap-1 font-bold tracking-widest bg-cyan-900/20 px-3 py-1.5 rounded-full border border-cyan-800/50 transition-colors"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg> 🎨 배너 목업 만들어보기</button></div>`;
+            } catch(e) { resultBox.innerHTML = '<p class="text-xs text-red-400">변환에 실패했습니다. API 설정을 확인해주세요.</p>'; }
+        };
+
+        // ============================================================================
+        // BRAND KIT 4 PAGES 로직
+        // ============================================================================
+        window.applyAutoFitText = function() {
+            document.querySelectorAll('.auto-fit-text p, .auto-fit-text div, .auto-fit-text').forEach(el => {
+                el.style.fontSize = ''; 
+                let currentSize = parseFloat(window.getComputedStyle(el).fontSize);
+                const parentHeight = el.parentElement.clientHeight;
+                while (el.scrollHeight > parentHeight && currentSize > 10) {
+                    currentSize -= 0.5; el.style.fontSize = currentSize + 'px';
+                }
+            });
+        };
+
+        window.generateBrandKit = async function(event) {
+            const btn = event.currentTarget;
+            const brandName = document.getElementById('brand-name-input').value.trim();
+            const keyword = document.getElementById('brand-keyword-input').value.trim();
+            const errorDiv = document.getElementById('brand-kit-error');
+            
+            if(!brandName) return showMsg("Brand Name을 입력해주세요.");
+            
+            errorDiv.classList.add('hidden');
+            document.getElementById('brand-kit-output').classList.add('hidden');
+            document.getElementById('brand-kit-loading').classList.remove('hidden');
+            document.getElementById('brand-kit-loading').classList.add('flex');
+            document.getElementById('export-pdf-btn').classList.add('hidden');
+            
+            const originalBtnText = btn.innerHTML;
+            btn.innerHTML = `<div class="loader w-4 h-4 border-white border-t-transparent mx-auto"></div>`;
+            btn.disabled = true;
+            
+            startProgress('bk-progress-text', 'bk-progress-bar', 25000);
+
+            try {
+                const prompt = `당신은 글로벌 탑티어 광고대행사의 수석 전략 디렉터(CSO)이자 최고 크리에이티브 책임자입니다. 
+                브랜드 '${brandName}' 와 핵심 방향성 '${keyword}' 에 맞추어 4페이지 분량의 최고 수준 에디토리얼 기획서를 작성하세요. 
+                시간이 아무리 오래 걸려도 좋으니, Google Search 도구를 여러 번, 깊이 있게 활용하여 '가장 최근의 정확하고 구체적인 수치(매출, 점유율, 타겟 인구 통계 등)'를 수집하세요. 뻔하고 추상적인 말은 배제하고, 실제 비즈니스에 즉시 적용 가능한 날카로운 인사이트를 담아주세요.
+                
+                오직 아래 JSON 포맷으로만 응답하세요:
+                {
+                    "market_trend": "시장 상황 및 트렌드 (실제 수치 및 통계 기반의 구체적 서술)", "target_insight": "타겟 인사이트 (심층 심리 분석 포함)", "ad_goal": "광고 목표 (정량적/정성적 포지셔닝)", "creative_concept": "크리에이티브 컨셉 (차별화된 Reason-why)",
+                    "data_insight_1_title": "핵심 지표 1 타이틀 (짧게)", "data_insight_1_desc": "핵심 지표 1 상세 설명 (검색 수치 기반)",
+                    "data_insight_2_title": "핵심 지표 2 타이틀 (짧게)", "data_insight_2_desc": "핵심 지표 2 상세 설명 (검색 수치 기반)",
+                    "data_insight_3_title": "기회 요인 타이틀 (짧게)", "data_insight_3_desc": "시장의 빈틈을 파고드는 기회 요인 상세 설명",
+                    "chart_data": [ {"label": "2024 (또는 항목1)", "value": 30}, {"label": "2025 (또는 항목2)", "value": 45}, {"label": "2026 (또는 항목3)", "value": 60} ],
+                    "sources": ["실제로 검색에 사용된 신뢰할 수 있는 구체적 출처 1", "출처 2"], 
+                    "mood_desc": "전문가 수준의 비주얼 무드 및 톤앤매너 설명 (조명, 색채, 질감 등)", "colors": ["#111111", "#06B6D4"], "font_name": "Pretendard",
+                    "insight": "카피 로직 - 날카로운 인사이트 도출", "direction": "카피 로직 - 크리에이티브 방향성 설정", "core_message": "핵심 코어 메시지 선언",
+                    "copy_a": "감성/공감형 헤드카피 (따옴표 필수)", "desc_a": "카피의 심리적 타격점 설명", 
+                    "copy_b": "직관/선언형 메인 카피 (따옴표 필수)", "desc_b": "카피의 전략적 우위 설명", 
+                    "copy_c": "유머/위트형 바이럴 카피 (따옴표 필수)", "desc_c": "타겟 반응 및 확산 포인트 설명"
+                }`;
+                
+                const resRaw = await requestGemini(prompt, [], true); 
+                const data = parseAIJSON(resRaw);
+
+                document.getElementById('bk-name-1').innerText = brandName;
+                const today = new Date(); document.getElementById('bk-date-1').innerText = `${today.getFullYear()}.${String(today.getMonth()+1).padStart(2,'0')}.${String(today.getDate()).padStart(2,'0')}`;
+                
+                document.getElementById('bk-p1-market').innerText = data.market_trend; document.getElementById('bk-p1-target').innerText = data.target_insight;
+                document.getElementById('bk-p1-goal').innerText = data.ad_goal; document.getElementById('bk-p1-concept').innerText = data.creative_concept;
+                
+                document.getElementById('bk-p2-insight-1-title').innerText = data.data_insight_1_title || "KEY METRIC 01"; document.getElementById('bk-p2-insight-1-desc').innerText = data.data_insight_1_desc || "데이터 설명";
+                document.getElementById('bk-p2-insight-2-title').innerText = data.data_insight_2_title || "KEY METRIC 02"; document.getElementById('bk-p2-insight-2-desc').innerText = data.data_insight_2_desc || "데이터 설명";
+                document.getElementById('bk-p2-insight-3-title').innerText = data.data_insight_3_title || "OPPORTUNITY"; document.getElementById('bk-p2-insight-3-desc').innerText = data.data_insight_3_desc || "기회 요인";
+                document.getElementById('bk-p2-sources').innerHTML = (data.sources || []).map(s => `<li>${s}</li>`).join('');
+
+                document.getElementById('bk-p3-desc').innerText = data.mood_desc; document.getElementById('bk-p3-font').innerText = data.font_name || 'Pretendard';
+                document.getElementById('bk-p3-colors').innerHTML = (data.colors || ['#111','#fff']).map(c => `<div class="border border-gray-200 rounded-lg overflow-hidden flex flex-col h-20"><div class="flex-1" style="background-color: ${c}"></div><div class="bg-white p-2 text-[9px] font-bold text-center">${c}</div></div>`).join('');
+
+                document.getElementById('bk-p4-insight').innerText = data.insight; document.getElementById('bk-p4-direction').innerText = data.direction;
+                document.getElementById('bk-p4-message').innerText = data.core_message; document.getElementById('bk-p4-copy-a').innerText = data.copy_a;
+                document.getElementById('bk-p4-desc-a').innerText = data.desc_a; document.getElementById('bk-p4-copy-b').innerText = data.copy_b;
+                document.getElementById('bk-p4-desc-b').innerText = data.desc_b; document.getElementById('bk-p4-copy-c').innerText = data.copy_c;
+                document.getElementById('bk-p4-desc-c').innerText = data.desc_c;
+
+                const relatedAds = archiveData.filter(ad => ad.brand && ad.brand.includes(brandName));
+                let brandImages = []; relatedAds.forEach(ad => { if(ad.images) brandImages = brandImages.concat(ad.images); });
+                if (brandImages.length === 0 && archiveData.length > 0) archiveData.forEach(ad => { if(ad.images) brandImages = brandImages.concat(ad.images); });
+
+                const logoImg = brandImages.length > 0 ? brandImages[0] : '';
+                document.getElementById('bk-logo-1').src = logoImg; document.getElementById('bk-logo-3').src = logoImg;
+
+                let collageHtml = '';
+                for(let i=0; i<6; i++) {
+                    const img = brandImages[i % brandImages.length] || '';
+                    collageHtml += `<div class="rounded-lg border border-gray-200 overflow-hidden bg-gray-100"><img src="${img}" class="w-full h-full object-cover"></div>`;
+                }
+                document.getElementById('bk-p3-collage').innerHTML = collageHtml;
+
+                if (brandKitChart) brandKitChart.destroy();
+                brandKitChart = new Chart(document.getElementById('bk-trend-chart').getContext('2d'), {
+                    type: 'bar',
+                    data: { labels: (data.chart_data || []).map(d => d.label), datasets: [{ data: (data.chart_data || []).map(d => d.value), backgroundColor: '#06b6d4', borderRadius: 4, barPercentage: 0.5 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { border: { display: false } }, x: { grid: { display: false }, border: { display: false } } } }
+                });
+
+                document.getElementById('brand-kit-output').classList.remove('hidden'); document.getElementById('export-pdf-btn').classList.remove('hidden');
+                setTimeout(() => { window.applyAutoFitText(); }, 50); showMsg("심도 있는 4페이지 기획서 렌더링이 완료되었습니다!");
+
+            } catch(e) { 
+                errorDiv.innerText = `생성 오류: ${e.message}`; errorDiv.classList.remove('hidden');
+            } finally {
+                endProgress('bk-progress-text', 'bk-progress-bar');
+                document.getElementById('brand-kit-loading').classList.add('hidden'); document.getElementById('brand-kit-loading').classList.remove('flex');
+                btn.innerHTML = originalBtnText; btn.disabled = false;
+            }
+        };
+
+        window.exportBrandKitPDF = async function(event) {
+            const btn = event.currentTarget; const originalText = btn.innerHTML;
+            btn.innerHTML = `<div class="loader w-4 h-4 border-black border-t-transparent mx-auto"></div>`; btn.disabled = true;
+            const wrapper = document.querySelector('.editorial-wrapper');
+            wrapper.style.setProperty('transform', 'none', 'important'); 
+            await new Promise(r => setTimeout(r, 300));
+            try {
+                const { jsPDF } = window.jspdf; const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+                const pages = ['brand-kit-page-1', 'brand-kit-page-2', 'brand-kit-page-3', 'brand-kit-page-4']; 
+                for(let i=0; i<pages.length; i++) {
+                    if (i > 0) pdf.addPage('a4', 'landscape');
+                    const canvas = await html2canvas(document.getElementById(pages[i]), { 
+                        scale: 2, useCORS: true, backgroundColor: "#ffffff", letterRendering: 1,
+                        onclone: function(clonedDoc) {
+                            const style = clonedDoc.createElement('style');
+                            style.innerHTML = `* { letter-spacing: normal !important; text-align: left !important; } .auto-fit-text, p, div, span, td { word-break: keep-all !important; word-wrap: break-word !important; }`;
+                            clonedDoc.head.appendChild(style);
+                        }
+                    });
+                    pdf.addImage(canvas.toDataURL('image/jpeg', 0.98), 'JPEG', 0, 0, 297, 210);
+                }
+                pdf.save(`BrandKit_4Pages.pdf`); showMsg("A4(297x210) 규격의 4페이지 PDF 다운로드 완료!");
+            } catch(e) { showMsg("PDF 저장 오류: " + e.message); } 
+            finally { wrapper.style.removeProperty('transform'); btn.innerHTML = originalText; btn.disabled = false; }
+        };
+
+        // ============================================================================
+        // 프롬프트 추출 모달 및 배너 목업 스튜디오
+        // ============================================================================
+        window.generateImagePrompt = async function(adId, imgIdx) {
+            const ad = archiveData.find(a => a.id === adId);
+            if (!ad || !ad.images || !ad.images[imgIdx]) return;
+            const base64Img = ad.images[imgIdx];
+            document.getElementById('prompt-modal').classList.remove('hidden'); document.getElementById('prompt-modal').classList.add('flex');
+            document.getElementById('prompt-loading').classList.remove('hidden'); document.getElementById('prompt-loading').classList.add('flex');
+            document.getElementById('prompt-modal-img').src = base64Img; document.getElementById('prompt-full-ko').value = '';
+            
+            try {
+                const promptReq = `당신은 글로벌 탑티어 광고대행사의 '수석 아트 디렉터(Art Director)'이자 세계 최고 수준의 AI 이미지 프롬프트 엔지니어입니다. 시간이 오래 걸려도 좋으니 주어진 이미지를 극도로 정밀하게 분석하세요. 
+                단순히 '무엇이 있는지' 나열하지 말고, 화면의 '구도(Composition)', '캐릭터의 정확한 위치와 시선 처리', '레이아웃 비율', '공간의 깊이감'을 전문가의 시선으로 묘사해야 합니다.
+                
+                반드시 아래 JSON 형식으로만 응답해야 합니다. (각 항목은 한국어로 작성하며, 명사형 종결이나 깔끔한 개조식 문장으로 작성):
+                { 
+                    "subject": "피사체/캐릭터의 외모, 표정, 질감, 의상뿐만 아니라, 화면 내 '정확한 위치(좌/우/중앙/전경/배경 등)'와 '포즈, 시선의 방향'을 아트 디렉터 관점에서 집요하게 묘사", 
+                    "background": "배경의 깊이감, 시간대, 빛의 유입, 여백(Negative space)의 활용, 피사체와의 공간적/입체적 관계 묘사", 
+                    "camera": "화면 구도(Wide/Medium/Close-up, 앙각/부감 등), 카메라 렌즈 특성(85mm, Macro, 얕은 심도 등), 세밀한 조명 세팅(광원의 방향, 대비, 하이키/로우키 등)에 대한 전문적 서술", 
+                    "full_ko": "위 분석을 바탕으로, AI 이미지 생성기(Midjourney 등)가 이 완벽한 구도와 배치, 위치 관계까지 정확히 재현할 수 있도록 지시하는 '가장 압도적인 퀄리티의 1문단 완성형 한국어 마스터 프롬프트'" 
+                }`;
+                const aiPromptRaw = await requestGemini(promptReq, [base64Img]);
+                let parsed = parseAIJSON(aiPromptRaw);
+                document.getElementById('prompt-subject').innerText = parsed.subject || ''; 
+                document.getElementById('prompt-background').innerText = parsed.background || '';
+                document.getElementById('prompt-camera').innerText = parsed.camera || ''; 
+                document.getElementById('prompt-full-ko').value = parsed.full_ko || '';
+            } catch(e) { document.getElementById('prompt-full-ko').value = "분석 에러: " + e.message; } 
+            finally { document.getElementById('prompt-loading').classList.add('hidden'); document.getElementById('prompt-loading').classList.remove('flex'); }
+        };
+        
+        window.closePromptModal = function() { document.getElementById('prompt-modal').classList.add('hidden'); document.getElementById('prompt-modal').classList.remove('flex'); };
+        
+        window.copyPromptKo = function(e) {
+            const prompt = document.getElementById('prompt-full-ko').value;
+            if(!prompt) { e.preventDefault(); return showMsg("프롬프트가 없습니다."); }
+            const textArea = document.createElement("textarea"); textArea.value = prompt; document.body.appendChild(textArea); textArea.select(); document.execCommand('copy'); document.body.removeChild(textArea);
+            showMsg("프롬프트 복사 완료! 새 창에서 붙여넣기 하세요.");
+        };
+
+        window.mockupState = { text: '', imgSrc: null, ratio: '1:1', color: 'light', align: 'left', pos: 'bottom', fontSize: 48 };
+        
+        window.openMockupStudio = function(copyText) {
+            window.mockupState.text = copyText;
+            const modal = document.getElementById('mockup-studio-modal'); modal.classList.remove('hidden'); modal.classList.add('flex');
+            const moodboardImgs = document.getElementById('moodboard-container').querySelectorAll('img');
+            const thumbContainer = document.getElementById('mockup-thumbnails'); thumbContainer.innerHTML = '';
+            if(moodboardImgs.length > 0) {
+                window.mockupState.imgSrc = moodboardImgs[0].src;
+                moodboardImgs.forEach((img, idx) => { thumbContainer.innerHTML += `<img src="${img.src}" onclick="window.setMockupImage('${img.src}')" class="w-16 h-16 object-cover rounded-lg border-2 ${idx === 0 ? 'border-cyan-500' : 'border-gray-800'} cursor-pointer hover:border-cyan-400 transition-colors mockup-thumb">`; });
+            } else {
+                window.mockupState.imgSrc = null; thumbContainer.innerHTML = '<p class="text-[10px] text-gray-500">Find Visuals에서 먼저 무드보드를 생성하면 이미지를 선택할 수 있습니다.</p>';
+            }
+            document.getElementById('mockup-text-input').value = copyText; window.renderMockupCanvas();
+        };
+        
+        window.closeMockupStudio = function() { document.getElementById('mockup-studio-modal').classList.add('hidden'); document.getElementById('mockup-studio-modal').classList.remove('flex'); };
+        
+        window.removeMockupFeature = function() {
+            if(confirm("배너 목업 기능을 완전히 삭제하시겠습니까?")) { document.getElementById('mockup-studio-modal').remove(); document.querySelectorAll('.mockup-feature-btn').forEach(btn => btn.remove()); showMsg("기능이 삭제되었습니다."); }
+        };
+        
+        window.setMockupImage = function(src) {
+            window.mockupState.imgSrc = src;
+            document.querySelectorAll('.mockup-thumb').forEach(el => { el.classList.remove('border-cyan-500'); el.classList.add('border-gray-800'); if(el.src === src) el.classList.replace('border-gray-800', 'border-cyan-500'); });
+            window.renderMockupCanvas();
+        };
+        
+        window.updateMockupState = function(key, value) {
+            window.mockupState[key] = value;
+            if(['ratio', 'color', 'align', 'pos'].includes(key)) {
+                document.querySelectorAll(`.mk-btn-${key}`).forEach(btn => { btn.classList.replace('bg-cyan-600', 'bg-[#111]'); btn.classList.replace('text-white', 'text-gray-400'); });
+                const activeBtn = document.getElementById(`mk-btn-${key}-${value.replace(':','')}`);
+                if(activeBtn) { activeBtn.classList.replace('bg-[#111]', 'bg-cyan-600'); activeBtn.classList.replace('text-gray-400', 'text-white'); }
+            }
+            window.renderMockupCanvas();
+        };
+        
+        window.renderMockupCanvas = function() {
+            const canvas = document.getElementById('mockup-canvas'); if(!canvas) return; const ctx = canvas.getContext('2d');
+            const dims = { '1:1': [1080, 1080], '4:5': [1080, 1350], '16:9': [1200, 675] }; const [W, H] = dims[window.mockupState.ratio] || [1080, 1080];
+            canvas.width = W; canvas.height = H;
+            const drawText = () => {
+                const text = window.mockupState.text || ''; const isLight = window.mockupState.color === 'light'; const pad = W * 0.08;
+                const scrimGrad = ctx.createLinearGradient(0, window.mockupState.pos === 'top' ? 0 : H*0.4, 0, window.mockupState.pos === 'top' ? H*0.6 : H);
+                const scrimColor = isLight ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.7)';
+                scrimGrad.addColorStop(0, window.mockupState.pos === 'top' ? scrimColor : 'transparent'); scrimGrad.addColorStop(1, window.mockupState.pos === 'top' ? 'transparent' : scrimColor);
+                ctx.fillStyle = scrimGrad; ctx.fillRect(0, 0, W, H);
+                ctx.fillStyle = isLight ? '#ffffff' : '#111111'; ctx.font = `900 ${window.mockupState.fontSize * (W/800)}px Pretendard, sans-serif`; ctx.textBaseline = 'middle';
+                let x = pad; if(window.mockupState.align === 'center') { ctx.textAlign = 'center'; x = W/2; } else if(window.mockupState.align === 'right') { ctx.textAlign = 'right'; x = W - pad; } else { ctx.textAlign = 'left'; x = pad; }
+                let y = H - pad - (window.mockupState.fontSize * (W/800)); if(window.mockupState.pos === 'top') y = pad + (window.mockupState.fontSize * (W/800)); else if(window.mockupState.pos === 'center') y = H/2;
+                ctx.shadowColor = isLight ? 'rgba(0,0,0,0.5)' : 'rgba(255,255,255,0.5)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+                const lines = text.split('\n'); const lineHeight = window.mockupState.fontSize * (W/800) * 1.3;
+                let startY = y - ((lines.length - 1) * lineHeight) / 2; if(window.mockupState.pos === 'bottom') startY = y - ((lines.length - 1) * lineHeight); if(window.mockupState.pos === 'top') startY = y;
+                lines.forEach((line, i) => { ctx.fillText(line, x, startY + (i * lineHeight)); });
+            };
+            if(window.mockupState.imgSrc) {
+                const img = new Image(); img.onload = () => {
+                    const imgRatio = img.width / img.height; const canvasRatio = W / H; let drawW = W, drawH = H, offsetX = 0, offsetY = 0;
+                    if(imgRatio > canvasRatio) { drawW = H * imgRatio; offsetX = -(drawW - W) / 2; } else { drawH = W / imgRatio; offsetY = -(drawH - H) / 2; }
+                    ctx.drawImage(img, offsetX, offsetY, drawW, drawH); drawText();
+                }; img.src = window.mockupState.imgSrc;
+            } else {
+                const bgGrad = ctx.createLinearGradient(0, 0, W, H); bgGrad.addColorStop(0, '#1a1a2e'); bgGrad.addColorStop(1, '#16213e');
+                ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, W, H); drawText();
+            }
+        };
+        
+        window.downloadMockup = function() {
+            const canvas = document.getElementById('mockup-canvas'); if(!canvas) return;
+            const link = document.createElement('a'); link.download = `TVCF_Mockup_${Date.now()}.png`; link.href = canvas.toDataURL('image/png'); link.click(); showMsg("다운로드 완료!");
+        };
+
+        // --- AI Chat (풀스크린 어시스턴트) ---
+        window.submitAIChat = async function() {
+            const input = document.getElementById('ai-chat-input');
+            const val = input.value.trim();
+            if(!val) return;
+            input.value = '';
+            
+            const msgBox = document.getElementById('ai-chat-messages');
+            msgBox.innerHTML += `<div class="flex items-start gap-4 justify-end"><div class="bg-gray-800 text-white p-6 rounded-2xl rounded-tr-none leading-relaxed shadow-xl max-w-[85%]">${val}</div></div>`;
+            
+            const loadingId = 'ai-loading-' + Date.now();
+            msgBox.innerHTML += `<div id="${loadingId}" class="flex items-start gap-4 max-w-[85%]"><div class="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center text-xl flex-shrink-0 mt-1 shadow-inner font-black text-black">A.</div><div class="bg-[#111] text-gray-400 p-6 rounded-2xl rounded-tl-none flex gap-2 items-center border border-gray-800 shadow-xl"><span class="w-2 h-2 bg-gray-500 rounded-full animate-bounce"></span><span class="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style="animation-delay: 0.1s"></span><span class="w-2 h-2 bg-gray-500 rounded-full animate-bounce" style="animation-delay: 0.2s"></span><span class="text-xs ml-2">딥러닝 분석 중...</span></div></div>`;
+            msgBox.scrollTop = msgBox.scrollHeight;
+
+            try {
+                const res = await requestGemini(`당신은 광고회사의 글로벌 탑티어 전략 디렉터이자 크리에이티브 파트너입니다. 사용자 질문에 매우 전문적이고 깊이 있게, 하지만 친절하고 구조화된(글머리 기호 사용) 답변을 제공하세요. 시간이 걸려도 좋으니 구글 검색과 같은 최고 수준의 리서치를 한 것처럼 상세한 논리와 근거를 대주세요. \n질문: ${val}`);
+                document.getElementById(loadingId).remove();
+                msgBox.innerHTML += `<div class="flex items-start gap-4 max-w-[85%]"><div class="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center text-xl flex-shrink-0 mt-1 shadow-inner font-black text-black">A.</div><div class="bg-[#111] text-gray-200 p-6 rounded-2xl rounded-tl-none leading-relaxed border border-gray-800 shadow-xl"><div class="whitespace-pre-wrap">${res}</div></div></div>`;
+            } catch(e) {
+                document.getElementById(loadingId).remove();
+                msgBox.innerHTML += `<div class="flex items-start gap-4 max-w-[85%]"><div class="bg-red-900/30 text-red-200 p-6 rounded-2xl rounded-tl-none border border-red-800/50 shadow-xl">오류가 발생했습니다: ${e.message}</div></div>`;
+            }
+            msgBox.scrollTop = msgBox.scrollHeight;
+        };
+    </script>
+</body>
+</html>
